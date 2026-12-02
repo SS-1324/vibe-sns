@@ -1,7 +1,281 @@
-import PagePlaceholder from '../components/PagePlaceholder.jsx'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import styled from 'styled-components'
+import { POST_LIMITS } from '../api/posts.js'
+import BackBar from '../components/BackBar.jsx'
+import Button from '../components/Button.jsx'
+import Icon from '../components/Icon.jsx'
+import { useAuthStore } from '../store/useAuthStore.js'
+import { usePostStore } from '../store/usePostStore.js'
+
+// S5 글쓰기: 글(최대 200자) + 가짜 첨부(사진 최대 16장 또는 영상 1개)
+// 실제 파일을 고르지 않는다. 누를 때마다 준비된 예시 사진/영상이 하나씩 붙는다.
+const SAMPLE_PHOTOS = Array.from({ length: 12 }, (_, i) => `/mock/photos/p${i + 1}.svg`)
+const SAMPLE_VIDEO = { thumbnail: '/mock/photos/p8.svg', duration: '0:30' }
+
+const MESSAGES = {
+  maxPhotos: `사진은 최대 ${POST_LIMITS.maxPhotos}장까지 올릴 수 있어요.`,
+  maxVideos: `영상은 최대 ${POST_LIMITS.maxVideos}개까지 올릴 수 있어요.`,
+  mixed: '사진과 영상은 함께 올릴 수 없어요. 하나만 골라 주세요.',
+}
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.layout.space.md};
+  padding: ${({ theme }) => theme.layout.space.md};
+`
+
+const HiddenTitle = styled.h1`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+`
+
+const Writer = styled.div`
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: ${({ theme }) => theme.layout.space.md};
+
+  img {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+`
+
+const TextArea = styled.textarea`
+  width: 100%;
+  min-height: 140px;
+  padding: ${({ theme }) => theme.layout.space.sm} 0;
+  border: 0;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text};
+  font: inherit;
+  font-size: ${({ theme }) => theme.layout.fontSize.lg};
+  line-height: 1.6;
+  resize: vertical;
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.subText};
+  }
+
+  &:focus {
+    outline: none;
+  }
+`
+
+const Counter = styled.p`
+  margin: 0;
+  text-align: right;
+  color: ${({ $full, theme }) => ($full ? theme.colors.point : theme.colors.subText)};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  font-weight: ${({ $full }) => ($full ? 700 : 400)};
+`
+
+const Thumbs = styled.ul`
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`
+
+const Thumb = styled.li`
+  position: relative;
+  aspect-ratio: ${({ $video }) => ($video ? '16 / 10' : '1')};
+  grid-column: ${({ $video }) => ($video ? 'span 4' : 'auto')};
+  border-radius: ${({ theme }) => theme.layout.radius.sm};
+  overflow: hidden;
+  background: ${({ theme }) => theme.colors.surface};
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`
+
+const Remove = styled.button`
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+`
+
+const Duration = styled.span`
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+`
+
+const Notice = styled.p`
+  margin: 0;
+  padding: ${({ theme }) => theme.layout.space.sm} ${({ theme }) => theme.layout.space.md};
+  border-radius: ${({ theme }) => theme.layout.radius.sm};
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.point};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  font-weight: 700;
+`
+
+const Toolbar = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.layout.space.sm};
+  padding-top: ${({ theme }) => theme.layout.space.md};
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+
+  span {
+    flex: 1;
+    color: ${({ theme }) => theme.colors.subText};
+    font-size: ${({ theme }) => theme.layout.fontSize.sm};
+    white-space: nowrap;
+  }
+`
+
+const Attach = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  font-weight: 700;
+  white-space: nowrap;
+`
 
 function Compose() {
-  return <PagePlaceholder code="S5" title="글쓰기" task="T11" />
+  const navigate = useNavigate()
+  const me = useAuthStore((s) => s.user)
+  const addPost = usePostStore((s) => s.addPost)
+  const [text, setText] = useState('')
+  const [photos, setPhotos] = useState([])
+  const [video, setVideo] = useState(null)
+  const [notice, setNotice] = useState('')
+
+  // 사진 한 장 붙이기: 영상이 있거나 16장이 차 있으면 안내만 띄운다
+  const addPhoto = () => {
+    if (video) return setNotice(MESSAGES.mixed)
+    if (photos.length >= POST_LIMITS.maxPhotos) return setNotice(MESSAGES.maxPhotos)
+    setNotice('')
+    setPhotos([...photos, SAMPLE_PHOTOS[photos.length % SAMPLE_PHOTOS.length]])
+  }
+
+  // 영상 붙이기: 이미 1개 있거나 사진이 있으면 안내만 띄운다
+  const addVideo = () => {
+    if (video) return setNotice(MESSAGES.maxVideos)
+    if (photos.length) return setNotice(MESSAGES.mixed)
+    setNotice('')
+    setVideo(SAMPLE_VIDEO)
+  }
+
+  const removePhoto = (index) => {
+    setNotice('')
+    setPhotos(photos.filter((_, i) => i !== index))
+  }
+
+  const removeVideo = () => {
+    setNotice('')
+    setVideo(null)
+  }
+
+  const canPost = text.trim().length > 0 || photos.length > 0 || Boolean(video)
+
+  const submit = (e) => {
+    e.preventDefault()
+    if (!canPost) return
+    addPost({ authorId: me.id, text: text.trim(), photos, video })
+    navigate('/', { state: { toast: '게시했어요' } })
+  }
+
+  return (
+    <>
+      <BackBar title="글쓰기" fallback="/" />
+      <Form onSubmit={submit}>
+        <HiddenTitle>글쓰기</HiddenTitle>
+        <Writer>
+          <img src={me?.avatar} alt="" />
+          <div>
+            <TextArea
+              aria-label="글 내용"
+              placeholder="오늘 무엇을 보여 줄까요?"
+              value={text}
+              maxLength={POST_LIMITS.maxText}
+              // 붙여넣기·한글 조합 중에도 200자를 넘지 않도록 한 번 더 자른다
+              onChange={(e) => setText(e.target.value.slice(0, POST_LIMITS.maxText))}
+            />
+            <Counter $full={text.length >= POST_LIMITS.maxText} aria-live="polite">
+              {text.length}/{POST_LIMITS.maxText}
+            </Counter>
+          </div>
+        </Writer>
+
+        {photos.length > 0 && (
+          <Thumbs aria-label="첨부한 사진">
+            {photos.map((src, i) => (
+              <Thumb key={i}>
+                <img src={src} alt={`첨부 사진 ${i + 1}`} />
+                <Remove type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => removePhoto(i)}>
+                  <Icon name="close" size={16} />
+                </Remove>
+              </Thumb>
+            ))}
+          </Thumbs>
+        )}
+
+        {video && (
+          <Thumbs aria-label="첨부한 영상">
+            <Thumb $video>
+              <img src={video.thumbnail} alt="첨부 영상" />
+              <Duration>{video.duration}</Duration>
+              <Remove type="button" aria-label="영상 빼기" onClick={removeVideo}>
+                <Icon name="close" size={16} />
+              </Remove>
+            </Thumb>
+          </Thumbs>
+        )}
+
+        {notice && <Notice role="alert">{notice}</Notice>}
+
+        <Toolbar>
+          <Attach type="button" onClick={addPhoto}>
+            <Icon name="image" size={18} /> 사진
+          </Attach>
+          <Attach type="button" onClick={addVideo}>
+            <Icon name="video" size={18} /> 영상
+          </Attach>
+          <span>
+            {video ? `영상 1/${POST_LIMITS.maxVideos}` : `사진 ${photos.length}/${POST_LIMITS.maxPhotos}`}
+          </span>
+          <Button type="submit" disabled={!canPost}>
+            게시
+          </Button>
+        </Toolbar>
+      </Form>
+    </>
+  )
 }
 
 export default Compose
