@@ -44,6 +44,22 @@ const PATHS = {
       <path d="M8.5 12l2.5 2.5 4.5-5" fill="none" />
     </>
   ),
+  heart: <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" />,
+  play: <path d="M8 5.5v13l11-6.5z" />,
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <circle cx="8.5" cy="9.5" r="1.6" />
+      <path d="M21 16l-5-5-8 9" fill="none" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="2.5" y="5.5" width="13" height="13" rx="3" />
+      <path d="M15.5 10.5l6-3.5v10l-6-3.5z" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6L6 18" fill="none" />,
 }
 
 const STYLES = {

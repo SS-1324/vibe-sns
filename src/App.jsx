@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './layouts/AppLayout.jsx'
+import RequireAuth from './layouts/RequireAuth.jsx'
 import Welcome from './pages/Welcome.jsx'
 import Login from './pages/Login.jsx'
 import Home from './pages/Home.jsx'
@@ -26,22 +27,24 @@ function App() {
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
 
-        {/* 하단 탭 / 좌측 메뉴가 있는 화면 */}
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/posts/:id" element={<PostDetail />} />
-          <Route path="/compose" element={<Compose />} />
-          <Route path="/themes" element={<ThemeMarket />} />
-          <Route path="/themes/mine" element={<MyThemes />} />
-          <Route path="/themes/:id" element={<ThemeDetail />} />
-          <Route path="/creator" element={<Creator />} />
-          <Route path="/sites" element={<Sites />} />
-          <Route path="/sites/new" element={<SiteNew />} />
-          <Route path="/sites/:id/edit" element={<SiteEdit />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/premium" element={<Premium />} />
-          <Route path="/premium/checkout" element={<Checkout />} />
+        {/* 하단 탭 / 좌측 메뉴가 있는 화면 (로그인 필요) */}
+        <Route element={<RequireAuth />}>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/posts/:id" element={<PostDetail />} />
+            <Route path="/compose" element={<Compose />} />
+            <Route path="/themes" element={<ThemeMarket />} />
+            <Route path="/themes/mine" element={<MyThemes />} />
+            <Route path="/themes/:id" element={<ThemeDetail />} />
+            <Route path="/creator" element={<Creator />} />
+            <Route path="/sites" element={<Sites />} />
+            <Route path="/sites/new" element={<SiteNew />} />
+            <Route path="/sites/:id/edit" element={<SiteEdit />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/premium" element={<Premium />} />
+            <Route path="/premium/checkout" element={<Checkout />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
