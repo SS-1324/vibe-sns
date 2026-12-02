@@ -1,0 +1,202 @@
+import { Link, NavLink, Outlet } from 'react-router-dom'
+import styled, { css } from 'styled-components'
+import Icon from '../components/Icon.jsx'
+import { NAV_ITEMS } from './navItems.js'
+
+const wide = (styles) => css`
+  @media (min-width: ${({ theme }) => theme.layout.wide}) {
+    ${styles}
+  }
+`
+
+const Shell = styled.div`
+  min-height: 100vh;
+
+  ${wide(css`
+    display: grid;
+    grid-template-columns: 220px minmax(0, 600px);
+    justify-content: center;
+    gap: ${({ theme }) => theme.layout.space.xl};
+  `)}
+`
+
+// ---------- 좌측 메뉴 (넓은 화면에서만) ----------
+const SideNav = styled.nav`
+  display: none;
+
+  ${wide(css`
+    display: flex;
+    flex-direction: column;
+    gap: ${({ theme }) => theme.layout.space.xs};
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: ${({ theme }) => theme.layout.space.lg} 0;
+  `)}
+`
+
+const Logo = styled(Link)`
+  display: block;
+  padding: ${({ theme }) => `${theme.layout.space.sm} ${theme.layout.space.md}`};
+  margin-bottom: ${({ theme }) => theme.layout.space.md};
+  font-size: ${({ theme }) => theme.layout.fontSize.lg};
+  font-weight: 800;
+  color: ${({ theme }) => theme.colors.point};
+`
+
+const SideLink = styled(NavLink)`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.layout.space.md};
+  padding: ${({ theme }) => `${theme.layout.space.md}`};
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+  color: ${({ theme }) => theme.colors.text};
+  font-size: ${({ theme }) => theme.layout.fontSize.lg};
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.surface};
+  }
+
+  &.active {
+    color: ${({ theme }) => theme.colors.point};
+    font-weight: 700;
+  }
+`
+
+// ---------- 가운데 내용 ----------
+const Main = styled.div`
+  max-width: 600px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  border-left: 1px solid transparent;
+  border-right: 1px solid transparent;
+
+  ${wide(css`
+    width: 100%;
+    padding-bottom: 0;
+    border-color: ${({ theme }) => theme.colors.border};
+  `)}
+`
+
+const TopBar = styled.header`
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 ${({ theme }) => theme.layout.space.md};
+  background: ${({ theme }) => theme.colors.background};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+`
+
+const TopLogo = styled(Logo)`
+  margin: 0;
+  padding: 0;
+
+  ${wide(css`
+    visibility: hidden;
+  `)}
+`
+
+const BellLink = styled(NavLink)`
+  display: flex;
+  padding: ${({ theme }) => theme.layout.space.sm};
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+  color: ${({ theme }) => theme.colors.text};
+
+  &.active {
+    color: ${({ theme }) => theme.colors.point};
+  }
+`
+
+// ---------- 하단 탭 (모바일에서만) ----------
+const BottomTab = styled.nav`
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: ${({ theme }) => theme.colors.background};
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+
+  ${wide(css`
+    display: none;
+  `)}
+`
+
+const TabList = styled.div`
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: 100%;
+  max-width: 600px;
+`
+
+const TabLink = styled(NavLink)`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: ${({ theme }) => theme.layout.space.sm} 0;
+  min-height: 64px;
+  justify-content: center;
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: 11px;
+
+  &.active {
+    color: ${({ theme }) => theme.colors.point};
+    font-weight: 700;
+  }
+`
+
+function AppLayout() {
+  return (
+    <Shell>
+      <SideNav aria-label="주 메뉴">
+        <Logo to="/">vibe-sns</Logo>
+        {NAV_ITEMS.map((item) => (
+          <SideLink key={item.to} to={item.to} end={item.end}>
+            {({ isActive }) => (
+              <>
+                <Icon name={item.icon} active={isActive} />
+                {item.label}
+              </>
+            )}
+          </SideLink>
+        ))}
+      </SideNav>
+
+      <Main>
+        <TopBar>
+          <TopLogo to="/">vibe-sns</TopLogo>
+          <BellLink to="/notifications" aria-label="알림">
+            {({ isActive }) => <Icon name="bell" active={isActive} />}
+          </BellLink>
+        </TopBar>
+        <Outlet />
+      </Main>
+
+      <BottomTab aria-label="하단 메뉴">
+        <TabList>
+          {NAV_ITEMS.map((item) => (
+            <TabLink key={item.to} to={item.to} end={item.end}>
+              {({ isActive }) => (
+                <>
+                  <Icon name={item.icon} active={isActive} />
+                  {item.label}
+                </>
+              )}
+            </TabLink>
+          ))}
+        </TabList>
+      </BottomTab>
+    </Shell>
+  )
+}
+
+export default AppLayout

@@ -1,0 +1,68 @@
+import { useTheme } from 'styled-components'
+
+// 아이콘 모양(선 두께·채움)은 테마의 iconStyle로 바뀐다: line | filled | rounded
+// 그림 자체(path)는 고정이라 테마가 아이콘에 스크립트나 다른 그림을 넣을 수 없다.
+const PATHS = {
+  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  theme: (
+    <>
+      <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.8-1.3-.8-2.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z" />
+      <circle cx="7.5" cy="11" r="1.2" />
+      <circle cx="10.5" cy="7" r="1.2" />
+      <circle cx="15" cy="7.5" r="1.2" />
+    </>
+  ),
+  create: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <path d="M12 8v8M8 12h8" />
+    </>
+  ),
+  site: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+    </>
+  ),
+  profile: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </>
+  ),
+}
+
+const STYLES = {
+  line: { strokeWidth: 1.8, fillOpacity: 0 },
+  filled: { strokeWidth: 1.8, fillOpacity: 0.22 },
+  rounded: { strokeWidth: 2.6, fillOpacity: 0 },
+}
+
+function Icon({ name, size = 24, active = false }) {
+  const theme = useTheme()
+  const style = STYLES[theme.iconStyle] ?? STYLES.line
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      fillOpacity={active ? Math.max(style.fillOpacity, 0.22) : style.fillOpacity}
+      stroke="currentColor"
+      strokeWidth={style.strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  )
+}
+
+export default Icon

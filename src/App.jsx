@@ -1,14 +1,53 @@
-import styled from 'styled-components'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import AppLayout from './layouts/AppLayout.jsx'
+import Welcome from './pages/Welcome.jsx'
+import Login from './pages/Login.jsx'
+import Home from './pages/Home.jsx'
+import PostDetail from './pages/PostDetail.jsx'
+import Compose from './pages/Compose.jsx'
+import ThemeMarket from './pages/ThemeMarket.jsx'
+import ThemeDetail from './pages/ThemeDetail.jsx'
+import MyThemes from './pages/MyThemes.jsx'
+import Creator from './pages/Creator.jsx'
+import Sites from './pages/Sites.jsx'
+import SiteNew from './pages/SiteNew.jsx'
+import SiteEdit from './pages/SiteEdit.jsx'
+import Profile from './pages/Profile.jsx'
+import Notifications from './pages/Notifications.jsx'
+import Premium from './pages/Premium.jsx'
+import Checkout from './pages/Checkout.jsx'
 
-const Title = styled.h1`
-  margin: 0;
-  padding: ${({ theme }) => theme.layout.space.lg};
-  color: ${({ theme }) => theme.colors.point};
-  font-size: ${({ theme }) => theme.layout.fontSize.xl};
-`
-
+// 화면 목록은 PRD 2절 S1~S16과 1:1로 맞춘다.
 function App() {
-  return <Title>vibe-sns</Title>
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* 메뉴 없이 보이는 화면 */}
+        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/login" element={<Login />} />
+
+        {/* 하단 탭 / 좌측 메뉴가 있는 화면 */}
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/posts/:id" element={<PostDetail />} />
+          <Route path="/compose" element={<Compose />} />
+          <Route path="/themes" element={<ThemeMarket />} />
+          <Route path="/themes/mine" element={<MyThemes />} />
+          <Route path="/themes/:id" element={<ThemeDetail />} />
+          <Route path="/creator" element={<Creator />} />
+          <Route path="/sites" element={<Sites />} />
+          <Route path="/sites/new" element={<SiteNew />} />
+          <Route path="/sites/:id/edit" element={<SiteEdit />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/premium" element={<Premium />} />
+          <Route path="/premium/checkout" element={<Checkout />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
 
 export default App
