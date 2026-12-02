@@ -280,7 +280,7 @@ function SiteNew() {
                       )}
                     </Thumb>
                     <Tier $premium={premium}>
-                      {premium && <Icon name="lock" size={11} />}
+                      {locked && <Icon name="lock" size={11} />}
                       {premium ? '프리미엄' : '무료'}
                     </Tier>
                     <strong>{t.name}</strong>
