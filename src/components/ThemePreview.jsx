@@ -6,12 +6,19 @@ import Icon from './Icon.jsx'
 // 테마를 입힌 "작은 앱 화면". 이미지 파일 대신 테마 값으로 직접 그려서,
 // 카드 대표 이미지(compact)와 상세 미리보기(large) 모두에 쓴다.
 // 모든 크기를 em으로 잡고, 바깥 font-size 하나로 전체 크기를 조절한다.
+// size별 대략 폭: mini ≈ 60px(목록 썸네일), small ≈ 100px, compact ≈ 150px(마켓 카드), large ≈ 260px(상세)
+const SIZES = {
+  mini: { font: '4.5px', icon: 7 },
+  small: { font: '6.5px', icon: 10 },
+  compact: { font: '9px', icon: 13 },
+  large: { font: '16px', icon: 22 },
+}
 
 const Frame = styled.div`
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  font-size: ${({ $size }) => ($size === 'large' ? '16px' : '9px')};
+  font-size: ${({ $size }) => SIZES[$size].font};
   border-radius: 1.4em;
   border: 1px solid ${({ theme }) => theme.colors.border};
   background-color: ${({ theme }) => theme.colors.background};
@@ -129,7 +136,7 @@ const TAB_ICONS = ['home', 'theme', 'create', 'site', 'profile']
 
 function ThemePreview({ design, size = 'compact' }) {
   const theme = buildTheme(sanitizeDesign(design))
-  const iconSize = size === 'large' ? 22 : 13
+  const iconSize = SIZES[size].icon
 
   return (
     <ThemeProvider theme={theme}>

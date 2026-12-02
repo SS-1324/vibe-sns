@@ -24,6 +24,8 @@ const Box = styled.div`
 
   @media (min-width: ${({ theme }) => theme.layout.wide}) {
     bottom: 32px;
+    /* 좌측 메뉴(220px + 간격 32px)의 절반만큼 오른쪽으로 → 가운데 본문 열 기준 */
+    left: calc(50% + 126px);
   }
 `
 

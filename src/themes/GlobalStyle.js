@@ -15,7 +15,7 @@ const GlobalStyle = createGlobalStyle`
     background-color: ${({ theme }) => theme.colors.background};
     background-image: ${({ theme }) =>
       theme.background.image ? `url(${theme.background.image})` : 'none'};
-    background-size: cover;
+    background-repeat: repeat; /* 테마 배경은 작은 무늬 타일 → 원래 크기로 반복 */
     background-attachment: fixed;
     color: ${({ theme }) => theme.colors.text};
     font-family: ${({ theme }) => theme.font.family};

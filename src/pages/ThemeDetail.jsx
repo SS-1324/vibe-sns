@@ -132,6 +132,8 @@ const PreviewBanner = styled.div`
 
   @media (min-width: ${({ theme }) => theme.layout.wide}) {
     bottom: ${({ theme }) => theme.layout.space.md};
+    /* 넓은 화면: 좌측 메뉴(220px + 간격 32px)만큼 밀어서 가운데 본문 열에 맞춘다 */
+    padding-left: calc(220px + ${({ theme }) => theme.layout.space.xl});
   }
 `
 
