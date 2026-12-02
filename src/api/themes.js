@@ -37,3 +37,7 @@ export const getTheme = (id) => respondOne(themes, id)
 // 판매자 대시보드: 내가 올린 테마 (심사 대기·반려 포함)
 export const getThemesByCreator = (creatorId) =>
   respond(themes.filter((t) => t.creatorId === creatorId))
+
+// 보관함: 받은 테마 id 목록 → 테마 목록 (받은 순서 유지)
+export const getThemesByIds = (ids) =>
+  respond(ids.map((id) => themes.find((t) => t.id === id)).filter(Boolean))

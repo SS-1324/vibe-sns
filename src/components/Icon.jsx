@@ -36,6 +36,14 @@ const PATHS = {
       <path d="M10 20.5a2 2 0 0 0 4 0" />
     </>
   ),
+  back: <path d="M15 5l-7 7 7 7" fill="none" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" />,
+  shield: (
+    <>
+      <path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" />
+      <path d="M8.5 12l2.5 2.5 4.5-5" fill="none" />
+    </>
+  ),
 }
 
 const STYLES = {
@@ -44,9 +52,10 @@ const STYLES = {
   rounded: { strokeWidth: 2.6, fillOpacity: 0 },
 }
 
-function Icon({ name, size = 24, active = false }) {
+// iconStyle을 직접 주면 테마 대신 그 모양으로 그린다 (테마 상세의 "바뀌는 요소" 비교용)
+function Icon({ name, size = 24, active = false, iconStyle }) {
   const theme = useTheme()
-  const style = STYLES[theme.iconStyle] ?? STYLES.line
+  const style = STYLES[iconStyle ?? theme.iconStyle] ?? STYLES.line
   return (
     <svg
       width={size}
