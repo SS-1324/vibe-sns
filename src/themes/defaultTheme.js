@@ -1,0 +1,38 @@
+// 테마 = JSON으로 표현 가능한 디자인 값만 담는다 (함수·스크립트 없음).
+// 마켓 테마(themes.json의 design)도 이 모양을 그대로 따른다.
+export const defaultTheme = {
+  id: 'default',
+  name: '기본',
+  colors: {
+    background: '#FFFFFF', // 앱 바탕
+    surface: '#F6F5FB', // 카드·입력칸 바탕
+    text: '#17151F', // 본문 글자
+    subText: '#6B6880', // 보조 글자 (시각, 안내)
+    border: '#E7E5F0', // 구분선
+    point: '#6D5BFF', // 포인트색 (PRD 예시값)
+    onPoint: '#FFFFFF', // 포인트색 위의 글자
+  },
+  font: {
+    family:
+      "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+  },
+  background: {
+    image: null, // 배경 이미지 경로 (없으면 단색)
+  },
+  iconStyle: 'line', // 아이콘 모양
+  character: null, // 빈 화면·로딩에 나오는 캐릭터 이미지 경로
+}
+
+// 레이아웃 값은 테마로 바꾸지 않는다 (PRD: 레이아웃·메뉴 위치·버튼 크기 고정).
+export const layout = {
+  radius: { sm: '8px', md: '14px', lg: '20px', full: '999px' },
+  space: { xs: '4px', sm: '8px', md: '16px', lg: '24px', xl: '32px' },
+  fontSize: { sm: '13px', md: '15px', lg: '18px', xl: '24px' },
+  mobileMax: '430px', // 모바일 화면 최대 폭
+  wide: '1024px', // 이 폭 이상이면 좌측 메뉴
+}
+
+// 앱에 넘길 최종 theme 객체. layout은 항상 고정값으로 덮어써서 테마가 바꿀 수 없게 한다.
+export function buildTheme(design) {
+  return { ...design, layout }
+}
