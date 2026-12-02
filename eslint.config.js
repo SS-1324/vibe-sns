@@ -23,4 +23,22 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // AGENTS.md 규칙: mock 데이터는 src/api 함수로만 가져온다.
+    files: ['src/**/*.{js,jsx}'],
+    ignores: ['src/api/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/mocks/*'],
+              message: 'mock JSON은 직접 import하지 말고 src/api 함수를 쓰세요.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])

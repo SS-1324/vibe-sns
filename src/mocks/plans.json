@@ -1,0 +1,15 @@
+{
+  "isExample": true,
+  "plans": [
+    { "id": "free", "name": "무료", "price": 0, "period": "월", "maxSites": 1 },
+    { "id": "premium", "name": "프리미엄", "price": 4900, "period": "월", "maxSites": 5 }
+  ],
+  "compare": [
+    { "label": "내 웹사이트", "free": "1개", "premium": "5개" },
+    { "label": "템플릿", "free": "기본 2종", "premium": "전체 4종" },
+    { "label": "주소", "free": "아이디.vibe-sns.app", "premium": "내 도메인 연결" },
+    { "label": "저장 용량", "free": "500MB", "premium": "10GB" },
+    { "label": "코드 편집", "free": "—", "premium": "가능" },
+    { "label": "방문 통계", "free": "—", "premium": "가능" }
+  ]
+}

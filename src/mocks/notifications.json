@@ -1,0 +1,56 @@
+[
+  {
+    "id": "noti-1",
+    "type": "theme_sale",
+    "actorId": "sora",
+    "message": "소라님이 '로봇 친구' 테마를 구매했어요.",
+    "target": { "type": "theme", "id": "robot-friend" },
+    "createdAt": "2026-12-03T09:05:00+09:00",
+    "read": false
+  },
+  {
+    "id": "noti-2",
+    "type": "like",
+    "actorId": "minji",
+    "message": "민지님이 회원님의 글을 좋아해요.",
+    "target": { "type": "post", "id": "post-6" },
+    "createdAt": "2026-12-03T08:50:00+09:00",
+    "read": false
+  },
+  {
+    "id": "noti-3",
+    "type": "follow",
+    "actorId": "jiho",
+    "message": "지호님이 회원님을 팔로우하기 시작했어요.",
+    "target": { "type": "user", "id": "jiho" },
+    "createdAt": "2026-12-03T07:30:00+09:00",
+    "read": false
+  },
+  {
+    "id": "noti-4",
+    "type": "theme_review",
+    "actorId": "official",
+    "message": "'봄 소풍' 테마가 심사 대기 중이에요.",
+    "target": { "type": "creator", "id": "spring-picnic" },
+    "createdAt": "2026-12-02T14:00:00+09:00",
+    "read": true
+  },
+  {
+    "id": "noti-5",
+    "type": "like",
+    "actorId": "pixelbear",
+    "message": "픽셀베어님이 회원님의 글을 좋아해요.",
+    "target": { "type": "post", "id": "post-6" },
+    "createdAt": "2026-12-02T13:10:00+09:00",
+    "read": true
+  },
+  {
+    "id": "noti-6",
+    "type": "theme_sale",
+    "actorId": "doyun",
+    "message": "도윤님이 '로봇 친구' 테마를 구매했어요.",
+    "target": { "type": "theme", "id": "robot-friend" },
+    "createdAt": "2026-12-01T19:40:00+09:00",
+    "read": true
+  }
+]

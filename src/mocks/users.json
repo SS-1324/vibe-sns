@@ -1,0 +1,50 @@
+[
+  {
+    "id": "haneul",
+    "name": "하늘",
+    "avatar": "/mock/avatars/haneul.svg",
+    "bio": "AI랑 그림 그리고 미니게임 만들어요. 코딩은 이제 막 시작!",
+    "plan": "free",
+    "isDemo": true
+  },
+  {
+    "id": "minji",
+    "name": "민지",
+    "avatar": "/mock/avatars/minji.svg",
+    "bio": "토끼 그리는 사람. 테마도 만들어요.",
+    "plan": "premium",
+    "isDemo": false
+  },
+  {
+    "id": "doyun",
+    "name": "도윤",
+    "avatar": "/mock/avatars/doyun.svg",
+    "bio": "카페 사진과 곰돌이.",
+    "plan": "free",
+    "isDemo": false
+  },
+  {
+    "id": "sora",
+    "name": "소라",
+    "avatar": "/mock/avatars/sora.svg",
+    "bio": "노을 색을 모읍니다.",
+    "plan": "free",
+    "isDemo": false
+  },
+  {
+    "id": "jiho",
+    "name": "지호",
+    "avatar": "/mock/avatars/jiho.svg",
+    "bio": "바이브코딩으로 게임 만드는 중.",
+    "plan": "premium",
+    "isDemo": false
+  },
+  {
+    "id": "pixelbear",
+    "name": "픽셀베어",
+    "avatar": "/mock/avatars/pixelbear.svg",
+    "bio": "픽셀 아트 갤러리 운영.",
+    "plan": "free",
+    "isDemo": false
+  }
+]

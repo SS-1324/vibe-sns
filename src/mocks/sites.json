@@ -1,0 +1,32 @@
+[
+  {
+    "id": "site-minji",
+    "ownerId": "minji",
+    "title": "민지의 토끼 그림방",
+    "description": "토끼 그림과 테마 작업 기록.",
+    "templateId": "gallery",
+    "subdomain": "minji",
+    "coverImage": "/mock/photos/p4.svg",
+    "published": true
+  },
+  {
+    "id": "site-jiho",
+    "ownerId": "jiho",
+    "title": "점프 고양이",
+    "description": "AI랑 만든 점프 게임.",
+    "templateId": "game",
+    "subdomain": "jiho",
+    "coverImage": "/mock/photos/p12.svg",
+    "published": true
+  },
+  {
+    "id": "site-pixelbear",
+    "ownerId": "pixelbear",
+    "title": "픽셀베어 갤러리",
+    "description": "한 달에 16장, 픽셀 아트 모음.",
+    "templateId": "gallery",
+    "subdomain": "pixelbear",
+    "coverImage": "/mock/photos/p1.svg",
+    "published": true
+  }
+]

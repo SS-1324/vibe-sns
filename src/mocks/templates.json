@@ -1,0 +1,34 @@
+[
+  {
+    "id": "gallery",
+    "name": "영상·그림 갤러리",
+    "kind": "gallery",
+    "thumbnail": "/mock/templates/gallery.svg",
+    "tier": "free",
+    "description": "그림과 영상을 격자로 보여 주는 갤러리."
+  },
+  {
+    "id": "blog",
+    "name": "블로그",
+    "kind": "blog",
+    "thumbnail": "/mock/templates/blog.svg",
+    "tier": "free",
+    "description": "긴 글을 차곡차곡 쌓는 블로그."
+  },
+  {
+    "id": "portfolio",
+    "name": "포트폴리오 + 디자인",
+    "kind": "portfolio",
+    "thumbnail": "/mock/templates/portfolio.svg",
+    "tier": "premium",
+    "description": "나를 소개하고 작업물을 보여 주는 포트폴리오."
+  },
+  {
+    "id": "game",
+    "name": "게임",
+    "kind": "game",
+    "thumbnail": "/mock/templates/game.svg",
+    "tier": "premium",
+    "description": "AI로 만든 미니게임을 올리는 게임 페이지."
+  }
+]

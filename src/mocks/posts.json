@@ -1,0 +1,97 @@
+[
+  {
+    "id": "post-1",
+    "authorId": "minji",
+    "text": "토끼 우유 테마 드디어 심사 통과했어요! 피드가 분홍색으로 바뀌는 거 너무 귀엽지 않나요 🐰",
+    "photos": ["/mock/photos/p4.svg"],
+    "video": null,
+    "likes": 128,
+    "createdAt": "2026-12-03T08:40:00+09:00"
+  },
+  {
+    "id": "post-2",
+    "authorId": "jiho",
+    "text": "AI한테 '점프하는 고양이 게임' 만들어 달라고 했더니 진짜 나옴. 오늘 밤엔 점수판 붙여 볼 예정.",
+    "photos": [],
+    "video": { "thumbnail": "/mock/photos/p8.svg", "duration": "0:42" },
+    "likes": 87,
+    "createdAt": "2026-12-03T07:55:00+09:00"
+  },
+  {
+    "id": "post-3",
+    "authorId": "pixelbear",
+    "text": "이번 달 픽셀 아트 16장 한 번에 올립니다. 갤러리 사이트에도 정리해 뒀어요.",
+    "photos": [
+      "/mock/photos/p1.svg", "/mock/photos/p2.svg", "/mock/photos/p3.svg", "/mock/photos/p4.svg",
+      "/mock/photos/p5.svg", "/mock/photos/p6.svg", "/mock/photos/p7.svg", "/mock/photos/p8.svg",
+      "/mock/photos/p9.svg", "/mock/photos/p10.svg", "/mock/photos/p11.svg", "/mock/photos/p12.svg",
+      "/mock/photos/p1.svg", "/mock/photos/p3.svg", "/mock/photos/p5.svg", "/mock/photos/p7.svg"
+    ],
+    "video": null,
+    "likes": 342,
+    "createdAt": "2026-12-03T07:10:00+09:00"
+  },
+  {
+    "id": "post-4",
+    "authorId": "sora",
+    "text": "오늘 노을 색 그대로 테마 만들고 싶다. 주황이랑 보라 사이 어딘가.",
+    "photos": ["/mock/photos/p7.svg", "/mock/photos/p10.svg"],
+    "video": null,
+    "likes": 56,
+    "createdAt": "2026-12-02T18:20:00+09:00"
+  },
+  {
+    "id": "post-5",
+    "authorId": "doyun",
+    "text": "곰돌이 카페 테마 무료로 풀었어요. 받아 가세요 ☕",
+    "photos": ["/mock/photos/p9.svg"],
+    "video": null,
+    "likes": 73,
+    "createdAt": "2026-12-02T15:05:00+09:00"
+  },
+  {
+    "id": "post-6",
+    "authorId": "haneul",
+    "text": "처음으로 AI랑 같이 그림 그려 봤다. 생각보다 재밌음!",
+    "photos": ["/mock/photos/p2.svg", "/mock/photos/p5.svg", "/mock/photos/p11.svg"],
+    "video": null,
+    "likes": 21,
+    "createdAt": "2026-12-02T12:30:00+09:00"
+  },
+  {
+    "id": "post-7",
+    "authorId": "jiho",
+    "text": "무료 서브도메인으로 게임 올렸는데 친구들이 링크로 바로 해 보더라. 호스팅 걱정 없는 게 제일 좋음.",
+    "photos": ["/mock/photos/p12.svg"],
+    "video": null,
+    "likes": 64,
+    "createdAt": "2026-12-01T21:45:00+09:00"
+  },
+  {
+    "id": "post-8",
+    "authorId": "minji",
+    "text": "짧게 쓰는 게 좋아서 여기 정착함.",
+    "photos": [],
+    "video": null,
+    "likes": 19,
+    "createdAt": "2026-12-01T10:00:00+09:00"
+  },
+  {
+    "id": "post-9",
+    "authorId": "pixelbear",
+    "text": "작업 과정 영상. 한 장 그리는 데 3시간 걸렸어요.",
+    "photos": [],
+    "video": { "thumbnail": "/mock/photos/p6.svg", "duration": "1:15" },
+    "likes": 150,
+    "createdAt": "2026-11-30T20:10:00+09:00"
+  },
+  {
+    "id": "post-10",
+    "authorId": "sora",
+    "text": "포트폴리오 템플릿 써 봤는데 깔끔하다. 프리미엄 고민 중…",
+    "photos": ["/mock/photos/p3.svg", "/mock/photos/p9.svg", "/mock/photos/p10.svg", "/mock/photos/p12.svg"],
+    "video": null,
+    "likes": 34,
+    "createdAt": "2026-11-30T09:30:00+09:00"
+  }
+]
