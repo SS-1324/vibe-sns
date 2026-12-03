@@ -205,7 +205,9 @@ function Checkout() {
         <Done role="status">
           <b>🎉</b>
           <h1>프리미엄이 시작됐어요</h1>
-          <p>이제 이런 것들을 할 수 있어요.</p>
+          <p>
+            이제 이런 것들을 할 수 있어요. {data?.isExample && <ExampleTag />}
+          </p>
           <ul>
             {data?.compare.slice(0, 3).map((row) => (
               <li key={row.label}>

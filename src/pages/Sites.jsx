@@ -311,7 +311,7 @@ function Sites() {
         <BottomSheet label="프리미엄 안내" onClose={() => setUpsellOpen(false)}>
           <h2>사이트를 더 만들려면 프리미엄이 필요해요</h2>
           <p>
-            무료 요금제는 사이트 {maxSites}개까지예요. 프리미엄은 {premiumPlan?.maxSites}개까지 만들 수 있어요.
+            무료 요금제는 사이트 {maxSites}개까지예요. 프리미엄은 {premiumPlan?.maxSites}개까지 만들 수 있어요. <ExampleTag />
           </p>
           <Compare>
             {data?.plans.compare.slice(0, 3).map((row) => (

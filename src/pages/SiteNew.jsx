@@ -6,6 +6,7 @@ import { getTemplates } from '../api/templates.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
+import ExampleTag from '../components/ExampleTag.jsx'
 import Icon from '../components/Icon.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePlanStore } from '../store/usePlanStore.js'
@@ -239,7 +240,7 @@ function SiteNew() {
           <Blocked role="alert">
             <strong>사이트를 더 만들 수 없어요</strong>
             <p>
-              {isPremium ? '프리미엄' : '무료'} 요금제는 사이트 {maxSites}개까지예요.
+              {isPremium ? '프리미엄' : '무료'} 요금제는 사이트 {maxSites}개까지예요. <ExampleTag />
             </p>
             {!isPremium && <Link to="/premium">프리미엄 알아보기</Link>}
             <Link to="/sites">내 웹으로 돌아가기</Link>
