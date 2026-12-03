@@ -9,6 +9,8 @@ const Tag = styled.span`
   font-size: 10px;
   font-weight: 500;
   line-height: 1.4;
+  white-space: nowrap;
+  flex-shrink: 0;
 `
 
 function ExampleTag() {
