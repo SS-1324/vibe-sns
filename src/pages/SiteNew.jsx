@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPlans } from '../api/plans.js'
 import { getTemplates } from '../api/templates.js'
+import { handleOf } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
@@ -122,7 +123,7 @@ const Tier = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ $premium, theme }) => ($premium ? theme.colors.text : theme.colors.surface)};
   color: ${({ $premium, theme }) => ($premium ? theme.colors.background : theme.colors.subText)};
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
 `
 
@@ -219,7 +220,8 @@ function SiteNew() {
   const create = () => {
     if (!selected || full) return
     // 주소: 첫 사이트는 아이디, 두 번째부터는 아이디-번호 (프리미엄만 해당)
-    const subdomain = mySites.length === 0 ? me.id : `${me.id}-${mySites.length + 1}`
+    const handle = handleOf(me)
+    const subdomain = mySites.length === 0 ? handle : `${handle}-${mySites.length + 1}`
     const site = addSite({
       ownerId: me.id,
       templateId: selected.id,

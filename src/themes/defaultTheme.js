@@ -30,12 +30,14 @@ export const defaultTheme = {
 export const layout = {
   radius: { sm: '8px', md: '14px', lg: '20px', full: '999px' },
   space: { xs: '4px', sm: '8px', md: '16px', lg: '24px', xl: '32px' },
-  fontSize: { sm: '13px', md: '15px', lg: '18px', xl: '24px' },
+  // 글자 크기는 rem: 접근성 설정의 글자 크기(html font-size)에 따라 앱 전체가 함께 커진다
+  fontSize: { sm: '0.8125rem', md: '0.9375rem', lg: '1.125rem', xl: '1.5rem' },
   mobileMax: '430px', // 모바일 화면 최대 폭
   wide: '1024px', // 이 폭 이상이면 좌측 메뉴
 }
 
 // 앱에 넘길 최종 theme 객체. layout은 항상 고정값으로 덮어써서 테마가 바꿀 수 없게 한다.
-export function buildTheme(design) {
-  return { ...design, layout }
+// a11y는 사용자 접근성 설정 (테마와 무관): { fontScale, reduceMotion }
+export function buildTheme(design, a11y = { fontScale: 1, reduceMotion: false }) {
+  return { ...design, layout, a11y }
 }

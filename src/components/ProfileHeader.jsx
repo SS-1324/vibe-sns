@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { toSiteUrl } from '../api/sites.js'
+import { handleOf } from '../api/users.js'
 import Icon from './Icon.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
@@ -56,7 +57,7 @@ const SiteText = styled.div`
     padding: 1px 8px;
     border-radius: ${({ theme }) => theme.layout.radius.full};
     background: rgba(255, 255, 255, 0.25);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-style: normal;
     font-weight: 700;
   }
@@ -208,7 +209,7 @@ function ProfileHeader({ user, bio, site, siteTo, onSiteClick, emptyTo, badge, a
           <h1>
             {user.name} {badge}
           </h1>
-          <p>@{user.id}</p>
+          <p>@{handleOf(user)}</p>
         </Name>
         {bio && <Bio>{bio}</Bio>}
         {extra}

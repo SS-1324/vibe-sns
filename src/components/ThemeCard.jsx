@@ -53,7 +53,7 @@ const OfficialBadge = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ theme }) => theme.colors.point};
   color: ${({ theme }) => theme.colors.onPoint};
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   line-height: 1.6;
 `
@@ -66,7 +66,7 @@ const Status = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ $applied, theme }) => ($applied ? theme.colors.point : theme.colors.text)};
   color: ${({ $applied, theme }) => ($applied ? theme.colors.onPoint : theme.colors.background)};
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
 `
 

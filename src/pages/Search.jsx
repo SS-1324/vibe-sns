@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPopularThemes, searchAll } from '../api/search.js'
-import { getUsers, toProfilePath } from '../api/users.js'
+import { getUsers, handleOf, toProfilePath } from '../api/users.js'
 import FollowButton from '../components/FollowButton.jsx'
 import Highlight from '../components/Highlight.jsx'
 import Icon from '../components/Icon.jsx'
@@ -352,7 +352,7 @@ function Search() {
                     <Highlight text={u.name} query={q} />
                   </strong>
                   <span>
-                    @<Highlight text={u.handle ?? u.id} query={q} />
+                    @<Highlight text={u.id === me.id ? handleOf(me) : handleOf(u)} query={q} />
                   </span>
                   {u.bio && (
                     <small>

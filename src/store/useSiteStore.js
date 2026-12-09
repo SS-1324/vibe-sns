@@ -19,6 +19,15 @@ export const useSiteStore = create(
       updateSite: (id, changes) =>
         set({ mySites: get().mySites.map((s) => (s.id === id ? { ...s, ...changes } : s)) }),
       setMainSite: (id) => set({ mainSiteId: id }),
+      // 아이디를 바꾸면 내 사이트 주소도 바뀐다: 옛아이디 → 새아이디, 옛아이디-2 → 새아이디-2
+      renameSubdomains: (from, to) =>
+        set({
+          mySites: get().mySites.map((s) =>
+            s.subdomain === from || s.subdomain.startsWith(`${from}-`)
+              ? { ...s, subdomain: to + s.subdomain.slice(from.length) }
+              : s,
+          ),
+        }),
       publishSite: (id) =>
         set({ mySites: get().mySites.map((s) => (s.id === id ? { ...s, published: true } : s)) }),
     }),

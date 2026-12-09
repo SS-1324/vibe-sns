@@ -46,7 +46,7 @@ const Text = styled.div`
   small {
     flex-shrink: 0;
     color: ${({ theme }) => theme.colors.subText};
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   p {
@@ -66,7 +66,7 @@ const Badge = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ theme }) => theme.colors.point};
   color: ${({ theme }) => theme.colors.onPoint};
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: center;
 `

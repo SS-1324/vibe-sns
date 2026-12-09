@@ -30,7 +30,7 @@ const MenuButton = styled.button`
   border-radius: 50%;
   background: ${({ theme }) => theme.colors.background};
   color: ${({ theme }) => theme.colors.text};
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 800;
   line-height: 1;
 `

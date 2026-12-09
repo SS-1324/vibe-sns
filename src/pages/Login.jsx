@@ -24,7 +24,7 @@ const Head = styled.div`
 
   strong {
     display: block;
-    font-size: 32px;
+    font-size: 2rem;
     font-weight: 900;
     color: ${({ theme }) => theme.colors.point};
   }

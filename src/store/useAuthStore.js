@@ -4,11 +4,13 @@ import { persist } from 'zustand/middleware'
 // 로그인 상태. 비밀번호는 저장하지 않는다 (데모 계정 정보만).
 export const useAuthStore = create(
   persist(
-    (set) => ({
-      user: null, // { id, name, avatar }
+    (set, get) => ({
+      user: null, // { id, handle, name, avatar } — id는 내부 아이디(고정), handle은 화면용 @아이디
       seenOnboarding: false,
 
-      login: (user) => set({ user: { id: user.id, name: user.name, avatar: user.avatar } }),
+      login: (user) =>
+        set({ user: { id: user.id, handle: user.handle ?? user.id, name: user.name, avatar: user.avatar } }),
+      changeHandle: (handle) => set({ user: { ...get().user, handle } }),
       logout: () => set({ user: null }),
       finishOnboarding: () => set({ seenOnboarding: true }),
     }),

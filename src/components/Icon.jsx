@@ -63,6 +63,7 @@ const PATHS = {
     </>
   ),
   back: <path d="M15 5l-7 7 7 7" fill="none" />,
+  chevron: <path d="M9 5l7 7-7 7" fill="none" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" />,
   shield: (
     <>

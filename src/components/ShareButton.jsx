@@ -79,7 +79,7 @@ const Person = styled.button`
 const Tag = styled.em`
   flex-shrink: 0;
   color: ${({ theme }) => theme.colors.point};
-  font-size: 12px;
+  font-size: 0.75rem;
   font-style: normal;
   font-weight: 700;
 `

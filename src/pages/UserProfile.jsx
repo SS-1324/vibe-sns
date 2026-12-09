@@ -69,7 +69,7 @@ const FollowsYou = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.sm};
   background: ${({ theme }) => theme.colors.surface};
   color: ${({ theme }) => theme.colors.subText};
-  font-size: 12px;
+  font-size: 0.75rem;
 `
 
 const Close = styled.button`

@@ -133,7 +133,7 @@ const Done = styled.div`
   text-align: center;
 
   b {
-    font-size: 48px;
+    font-size: 3rem;
   }
 
   p {

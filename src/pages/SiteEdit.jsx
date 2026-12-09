@@ -55,7 +55,7 @@ const Status = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ $on, theme }) => ($on ? theme.colors.point : theme.colors.border)};
   color: ${({ $on, theme }) => ($on ? theme.colors.onPoint : theme.colors.subText)};
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   white-space: nowrap;
 `

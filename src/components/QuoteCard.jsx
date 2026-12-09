@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPost } from '../api/posts.js'
-import { getUser } from '../api/users.js'
+import { getUser, handleOf } from '../api/users.js'
+import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 import TimeAgo from './TimeAgo.jsx'
 import UserAvatar from './UserAvatar.jsx'
@@ -68,6 +69,7 @@ const Missing = styled(Box)`
 function QuoteCard({ postId, linked = false }) {
   const navigate = useNavigate()
   const myPost = usePostStore((s) => s.myPosts.find((p) => p.id === postId))
+  const me = useAuthStore((s) => s.user)
   const [result, setResult] = useState({ key: null, post: null, author: null })
 
   useEffect(() => {
@@ -108,7 +110,7 @@ function QuoteCard({ postId, linked = false }) {
       <Head>
         <UserAvatar src={author?.avatar} size={20} />
         <strong>{author?.name ?? post.authorId}</strong>
-        <span>@{post.authorId}</span>
+        <span>@{post.authorId === me?.id ? handleOf(me) : (handleOf(author) ?? post.authorId)}</span>
         <span>·</span>
         <span>
           <TimeAgo iso={post.createdAt} />

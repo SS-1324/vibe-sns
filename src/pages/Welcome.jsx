@@ -75,7 +75,7 @@ const Copy = styled.div`
 
   h1 {
     margin: 0 0 ${({ theme }) => theme.layout.space.sm};
-    font-size: 26px;
+    font-size: 1.625rem;
     line-height: 1.3;
   }
 
@@ -110,7 +110,7 @@ const MiniPost = styled.div`
   border-radius: 16px;
   background: ${({ theme }) => theme.colors.background};
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-  font-size: 13px;
+  font-size: 0.8125rem;
   transform: ${({ $tilt }) => `rotate(${$tilt}deg)`};
 
   & + & {
@@ -159,7 +159,7 @@ const Address = styled.div`
   gap: 6px;
   padding: 8px 10px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-  font-size: 12px;
+  font-size: 0.75rem;
   color: ${({ theme }) => theme.colors.subText};
 
   i {
@@ -184,7 +184,7 @@ const Gallery = styled.div`
   h3 {
     grid-column: 1 / -1;
     margin: 0 0 4px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   img {

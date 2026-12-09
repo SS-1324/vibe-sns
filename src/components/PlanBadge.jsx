@@ -11,7 +11,7 @@ const Badge = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: linear-gradient(135deg, #f6c453, #f08a5d);
   color: #2a1a05;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
 `

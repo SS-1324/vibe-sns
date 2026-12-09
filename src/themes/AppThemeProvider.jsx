@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ThemeProvider } from 'styled-components'
 import { useThemeStore } from '../store/useThemeStore.js'
+import { scaleOf, useSettingsStore } from '../store/useSettingsStore.js'
 import GlobalStyle from './GlobalStyle.js'
 import { buildTheme, defaultTheme } from './defaultTheme.js'
 import { sanitizeDesign } from './sanitizeDesign.js'
@@ -10,10 +11,16 @@ import { sanitizeDesign } from './sanitizeDesign.js'
 function AppThemeProvider({ children }) {
   const previewDesign = useThemeStore((s) => s.previewDesign)
   const appliedDesign = useThemeStore((s) => s.appliedDesign)
+  const fontSize = useSettingsStore((s) => s.fontSize)
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion)
 
   const theme = useMemo(
-    () => buildTheme(sanitizeDesign(previewDesign ?? appliedDesign ?? defaultTheme)),
-    [previewDesign, appliedDesign],
+    () =>
+      buildTheme(sanitizeDesign(previewDesign ?? appliedDesign ?? defaultTheme), {
+        fontScale: scaleOf(fontSize),
+        reduceMotion,
+      }),
+    [previewDesign, appliedDesign, fontSize, reduceMotion],
   )
 
   return (

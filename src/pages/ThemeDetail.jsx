@@ -59,7 +59,7 @@ const OfficialBadge = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ theme }) => theme.colors.point};
   color: ${({ theme }) => theme.colors.onPoint};
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
 `
 

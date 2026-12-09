@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { toProfilePath } from '../api/users.js'
+import { handleOf, toProfilePath } from '../api/users.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 import Icon from './Icon.jsx'
 import LikeButton from './LikeButton.jsx'
@@ -103,13 +103,14 @@ const Mine = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ theme }) => theme.colors.point};
   color: ${({ theme }) => theme.colors.onPoint} !important;
-  font-size: 10px !important;
+  font-size: 0.625rem !important;
   font-weight: 700;
 `
 
 function PostCard({ post, author, detail = false, isMine = false, repostedBy = null }) {
   const navigate = useNavigate()
-  const meId = useAuthStore((s) => s.user?.id)
+  const me = useAuthStore((s) => s.user)
+  const meId = me?.id
   const open = () => navigate(`/posts/${post.id}`)
   const stop = (e) => e.stopPropagation()
   const authorPath = toProfilePath(post.authorId, meId)
@@ -147,7 +148,7 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
           <ProfileLink to={authorPath} onClick={stop} onKeyDown={stop}>
             <strong>{authorName}</strong>
           </ProfileLink>
-          <span>@{post.authorId}</span>
+          <span>@{post.authorId === me?.id ? handleOf(me) : (handleOf(author) ?? post.authorId)}</span>
           <span>·</span>
           <span>
             <TimeAgo iso={post.createdAt} />

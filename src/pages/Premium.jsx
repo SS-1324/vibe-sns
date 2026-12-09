@@ -45,14 +45,14 @@ const Price = styled.div`
   margin-top: ${({ theme }) => theme.layout.space.sm};
 
   strong {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 
   span {
     padding: 1px 8px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.25);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 700;
   }
 `

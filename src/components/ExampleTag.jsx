@@ -6,7 +6,7 @@ const Tag = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   border: 1px solid ${({ theme }) => theme.colors.border};
   color: ${({ theme }) => theme.colors.subText};
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;

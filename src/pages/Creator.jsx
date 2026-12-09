@@ -121,7 +121,7 @@ const Badge = styled.span`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ $status }) => STATUS[$status].bg};
   color: ${({ $status }) => STATUS[$status].fg};
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   white-space: nowrap;
 `

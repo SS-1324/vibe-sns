@@ -11,6 +11,23 @@ const GlobalStyle = createGlobalStyle`
     min-height: 100%;
   }
 
+  /* 접근성: 글자 크기 배율. 모든 글자 크기가 rem이라 앱 전체가 함께 바뀐다 */
+  html {
+    font-size: ${({ theme }) => theme.a11y.fontScale * 100}%;
+  }
+
+  /* 접근성: 움직임 줄이기 (애니메이션·전환 효과 끄기) */
+  ${({ theme }) =>
+    theme.a11y.reduceMotion &&
+    `
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  `}
+
   body {
     background-color: ${({ theme }) => theme.colors.background};
     background-image: ${({ theme }) =>

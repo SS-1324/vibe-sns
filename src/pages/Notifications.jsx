@@ -8,6 +8,7 @@ import Icon from '../components/Icon.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
+import { useSettingsStore } from '../store/useSettingsStore.js'
 
 // S14 알림: 좋아요·팔로우·테마 판매·심사 알림. 누르면 관련 화면으로 간다.
 // 읽음 표시는 화면 상태만 바뀐다(저장하지 않음).
@@ -124,6 +125,19 @@ const FollowSlot = styled.div`
   transform: translateY(-50%);
 `
 
+const MutedNote = styled.p`
+  margin: 0;
+  padding: ${({ theme }) => theme.layout.space.sm} ${({ theme }) => theme.layout.space.md};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+
+  a {
+    color: ${({ theme }) => theme.colors.point};
+    font-weight: 700;
+  }
+`
+
 const Official = styled.span`
   display: flex;
   align-items: center;
@@ -164,7 +178,10 @@ const Skeleton = styled.div`
 function Notifications() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
-  const [items, setItems] = useState(null)
+  const [all, setAll] = useState(null)
+  // 알림 설정에서 꺼 둔 종류는 목록에서 뺀다
+  const mutedTypes = useSettingsStore((s) => s.mutedTypes)
+  const items = all ? all.filter((n) => !mutedTypes.includes(n.type)) : null
   const [users, setUsers] = useState({})
   const [readIds, setReadIds] = useState([])
 
@@ -172,7 +189,7 @@ function Notifications() {
     let ignore = false
     Promise.all([getNotifications(), getUsers()]).then(([list, people]) => {
       if (ignore) return
-      setItems(list)
+      setAll(list)
       setUsers(Object.fromEntries(people.map((u) => [u.id, u])))
     })
     return () => {
@@ -199,6 +216,12 @@ function Notifications() {
       </Head>
 
       {!items && [0, 1, 2].map((i) => <Skeleton key={i} />)}
+
+      {mutedTypes.length > 0 && (
+        <MutedNote>
+          꺼 둔 종류의 알림은 보이지 않아요. <Link to="/settings/notifications">알림 설정</Link>
+        </MutedNote>
+      )}
 
       <List>
         {items?.map((n) => {

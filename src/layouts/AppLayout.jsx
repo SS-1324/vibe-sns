@@ -158,7 +158,7 @@ const TabLink = styled(NavLink)`
   min-height: 64px;
   justify-content: center;
   color: ${({ theme }) => theme.colors.subText};
-  font-size: 11px;
+  font-size: 0.6875rem;
 
   &.active {
     color: ${({ theme }) => theme.colors.point};
