@@ -12,6 +12,12 @@ export const useAuthStore = create(
       logout: () => set({ user: null }),
       finishOnboarding: () => set({ seenOnboarding: true }),
     }),
-    { name: 'vibe-sns:auth' },
+    {
+      name: 'vibe-sns:auth',
+      // v1: 프로필 이미지를 설정하지 않은 사용자는 avatar가 null이 됐다.
+      // 예전에 저장된 로그인 정보(옛 글자 아바타 경로)는 버리고 다시 로그인하게 한다.
+      version: 1,
+      migrate: (state, version) => (version < 1 ? { ...state, user: null } : state),
+    },
   ),
 )

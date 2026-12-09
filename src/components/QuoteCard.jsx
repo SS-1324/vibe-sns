@@ -5,6 +5,7 @@ import { getPost } from '../api/posts.js'
 import { getUser } from '../api/users.js'
 import { usePostStore } from '../store/usePostStore.js'
 import TimeAgo from './TimeAgo.jsx'
+import UserAvatar from './UserAvatar.jsx'
 
 // 인용한 글을 작게 보여 주는 카드. linked이면 누를 때 원래 글 상세로 간다.
 const Box = styled.div`
@@ -30,13 +31,6 @@ const Head = styled.div`
   min-width: 0;
   white-space: nowrap;
   font-size: ${({ theme }) => theme.layout.fontSize.sm};
-
-  img {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
 
   strong {
     overflow: hidden;
@@ -112,7 +106,7 @@ function QuoteCard({ postId, linked = false }) {
   return (
     <Box $linked={linked} {...handlers}>
       <Head>
-        {author?.avatar && <img src={author.avatar} alt="" />}
+        <UserAvatar src={author?.avatar} size={20} />
         <strong>{author?.name ?? post.authorId}</strong>
         <span>@{post.authorId}</span>
         <span>·</span>

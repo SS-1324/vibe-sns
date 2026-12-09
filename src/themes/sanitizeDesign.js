@@ -9,8 +9,21 @@ const FONT_FAMILY = /^[A-Za-z0-9가-힣\s,'-]{1,200}$/
 // 이미지는 우리 서비스 안의 경로만 (외부 주소, data:, javascript: 불가)
 const LOCAL_IMAGE = /^\/mock\/[a-z0-9-]+\/[a-z0-9-]+\.(svg|png|jpg|webp)$/
 const ICON_STYLES = ['line', 'filled', 'rounded']
+// 테마가 이미지로 바꿀 수 있는 메뉴 아이콘 자리 (이 다섯 개 말고는 받지 않는다)
+export const NAV_ICON_KEYS = ['home', 'theme', 'create', 'site', 'profile']
 
 const pick = (value, isValid, fallback) => (isValid(value) ? value : fallback)
+const isLocalImage = (v) => typeof v === 'string' && LOCAL_IMAGE.test(v)
+
+// 메뉴 아이콘: 정해진 다섯 자리 중 올바른 이미지 경로만 남긴다. 하나도 없으면 null(기본 아이콘)
+function pickNavIcons(value) {
+  if (!value || typeof value !== 'object') return null
+  const icons = {}
+  for (const key of NAV_ICON_KEYS) {
+    if (isLocalImage(value[key])) icons[key] = value[key]
+  }
+  return Object.keys(icons).length ? icons : null
+}
 
 export function sanitizeDesign(design) {
   const base = defaultTheme
@@ -30,6 +43,10 @@ export function sanitizeDesign(design) {
       image: pick(d.background?.image, (v) => LOCAL_IMAGE.test(v ?? ''), null),
     },
     iconStyle: pick(d.iconStyle, (v) => ICON_STYLES.includes(v), base.iconStyle),
-    character: pick(d.character, (v) => LOCAL_IMAGE.test(v ?? ''), null),
+    character: pick(d.character, isLocalImage, null),
+    // 글쓰기(+) 버튼 이미지, 기본 프로필 이미지, 메뉴 아이콘 이미지 — 없으면 테마 색으로 칠한 기본 모양
+    composeButton: pick(d.composeButton, isLocalImage, null),
+    defaultAvatar: pick(d.defaultAvatar, isLocalImage, null),
+    navIcons: pickNavIcons(d.navIcons),
   }
 }

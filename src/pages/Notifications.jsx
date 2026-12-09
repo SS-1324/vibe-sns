@@ -4,6 +4,7 @@ import styled from 'styled-components'
 import { getNotifications } from '../api/notifications.js'
 import { getUsers } from '../api/users.js'
 import Icon from '../components/Icon.jsx'
+import UserAvatar from '../components/UserAvatar.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
 
 // S14 알림: 좋아요·팔로우·테마 판매·심사 알림. 누르면 관련 화면으로 간다.
@@ -191,7 +192,7 @@ function Notifications() {
               >
                 {actor ? (
                   <Avatar>
-                    <img src={actor.avatar} alt="" />
+                    <UserAvatar src={actor.avatar} size={44} />
                     <i>
                       <Icon name={TYPE_ICONS[n.type] ?? 'bell'} size={12} />
                     </i>

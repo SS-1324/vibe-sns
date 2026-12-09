@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 import Icon from '../components/Icon.jsx'
+import NavIcon from '../components/NavIcon.jsx'
 import { NAV_ITEMS } from './navItems.js'
 
 const wide = (styles) => css`
@@ -163,7 +164,7 @@ function AppLayout() {
           <SideLink key={item.to} to={item.to} end={item.end}>
             {({ isActive }) => (
               <>
-                <Icon name={item.icon} active={isActive} />
+                <NavIcon name={item.icon} active={isActive} />
                 {item.label}
               </>
             )}
@@ -187,7 +188,7 @@ function AppLayout() {
             <TabLink key={item.to} to={item.to} end={item.end}>
               {({ isActive }) => (
                 <>
-                  <Icon name={item.icon} active={isActive} />
+                  <NavIcon name={item.icon} active={isActive} />
                   {item.label}
                 </>
               )}

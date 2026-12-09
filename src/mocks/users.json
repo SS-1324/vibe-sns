@@ -2,7 +2,7 @@
   {
     "id": "haneul",
     "name": "하늘",
-    "avatar": "/mock/avatars/haneul.svg",
+    "avatar": null,
     "bio": "AI랑 그림 그리고 미니게임 만들어요. 코딩은 이제 막 시작!",
     "plan": "free",
     "isDemo": true
@@ -18,7 +18,7 @@
   {
     "id": "doyun",
     "name": "도윤",
-    "avatar": "/mock/avatars/doyun.svg",
+    "avatar": null,
     "bio": "카페 사진과 곰돌이.",
     "plan": "free",
     "isDemo": false
@@ -34,7 +34,7 @@
   {
     "id": "jiho",
     "name": "지호",
-    "avatar": "/mock/avatars/jiho.svg",
+    "avatar": null,
     "bio": "바이브코딩으로 게임 만드는 중.",
     "plan": "premium",
     "isDemo": false

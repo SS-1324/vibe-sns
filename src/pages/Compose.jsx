@@ -6,6 +6,7 @@ import BackBar from '../components/BackBar.jsx'
 import Button from '../components/Button.jsx'
 import Icon from '../components/Icon.jsx'
 import QuoteCard from '../components/QuoteCard.jsx'
+import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 
@@ -220,7 +221,7 @@ function Compose() {
       <Form onSubmit={submit}>
         <HiddenTitle>글쓰기</HiddenTitle>
         <Writer>
-          <img src={me?.avatar} alt="" />
+          <UserAvatar src={me?.avatar} size={44} />
           <div>
             <TextArea
               aria-label="글 내용"

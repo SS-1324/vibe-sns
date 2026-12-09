@@ -6,6 +6,7 @@ import PhotoGrid, { VideoThumb } from './PhotoGrid.jsx'
 import QuoteCard from './QuoteCard.jsx'
 import RepostButton from './RepostButton.jsx'
 import TimeAgo from './TimeAgo.jsx'
+import UserAvatar from './UserAvatar.jsx'
 
 // 피드의 게시물 카드. 누르면 상세(/posts/:id)로 간다. 상세에서는 detail=true로 전체를 보여 준다.
 // repostedBy: 리포스트한 사람(위에 "○○님이 리포스트함" 줄), post.quoteOf: 인용한 글이 있으면 인용 카드를 붙인다.
@@ -48,12 +49,6 @@ const RepostLine = styled.p`
 const Actions = styled.div`
   display: flex;
   gap: ${({ theme }) => theme.layout.space.lg};
-`
-
-const Avatar = styled.img`
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
 `
 
 const Body = styled.div`
@@ -121,7 +116,7 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
           <span>{repostedBy.name ?? repostedBy.id}님이 리포스트함</span>
         </RepostLine>
       )}
-      <Avatar src={author?.avatar} alt="" />
+      <UserAvatar src={author?.avatar} size={44} />
       <Body>
         <Head>
           <strong>{author?.name ?? post.authorId}</strong>

@@ -21,6 +21,9 @@ export const defaultTheme = {
   },
   iconStyle: 'line', // 아이콘 모양
   character: null, // 빈 화면·로딩에 나오는 캐릭터 이미지 경로
+  composeButton: null, // 글쓰기(+) 버튼 이미지 (없으면 포인트색 동그라미 + 아이콘)
+  defaultAvatar: null, // 프로필 이미지를 설정하지 않은 사람에게 보일 이미지 (없으면 테마 색 실루엣)
+  navIcons: null, // 메뉴 아이콘 이미지 { home, theme, create, site, profile } (없으면 선 아이콘)
 }
 
 // 레이아웃 값은 테마로 바꾸지 않는다 (PRD: 레이아웃·메뉴 위치·버튼 크기 고정).

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { useTheme } from 'styled-components'
 import { buildFeed } from '../api/feed.js'
 import { getPosts, getReposts } from '../api/posts.js'
 import { getUsers } from '../api/users.js'
 import Icon from '../components/Icon.jsx'
 import PostCard from '../components/PostCard.jsx'
 import Toast from '../components/Toast.jsx'
+import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 
@@ -52,9 +53,17 @@ const Fab = styled(Link)`
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: ${({ theme }) => theme.colors.point};
+  /* 테마가 글쓰기 버튼 이미지를 주면 이미지가 버튼 전체를 채운다 (크기·위치는 고정) */
+  background: ${({ $image, theme }) => ($image ? 'transparent' : theme.colors.point)};
   color: ${({ theme }) => theme.colors.onPoint};
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: ${({ $image }) => ($image ? 'none' : '0 8px 20px rgba(0, 0, 0, 0.2)')};
+  filter: ${({ $image }) => ($image ? 'drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25))' : 'none')};
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
   transition: transform 0.15s;
 
   &:active {
@@ -78,6 +87,7 @@ const Skeleton = styled.div`
 function Home() {
   const location = useLocation()
   const navigate = useNavigate()
+  const theme = useTheme()
   const me = useAuthStore((s) => s.user)
   const myPosts = usePostStore((s) => s.myPosts)
   const myReposts = usePostStore((s) => s.myReposts)
@@ -114,7 +124,7 @@ function Home() {
       <HiddenTitle>홈 피드</HiddenTitle>
 
       <Prompt to="/compose" aria-label="글쓰기">
-        <img src={me?.avatar} alt="" />
+        <UserAvatar src={me?.avatar} size={44} />
         <span>오늘 무엇을 보여 줄까요?</span>
       </Prompt>
 
@@ -130,8 +140,8 @@ function Home() {
         />
       ))}
 
-      <Fab to="/compose" aria-label="새 글 쓰기">
-        <Icon name="create" size={26} />
+      <Fab to="/compose" aria-label="새 글 쓰기" $image={Boolean(theme.composeButton)}>
+        {theme.composeButton ? <img src={theme.composeButton} alt="" /> : <Icon name="create" size={26} />}
       </Fab>
 
       <Toast message={toast} onDone={clearToast} />

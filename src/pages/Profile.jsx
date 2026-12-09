@@ -9,6 +9,7 @@ import Icon from '../components/Icon.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
 import PostCard from '../components/PostCard.jsx'
 import ThemePreview from '../components/ThemePreview.jsx'
+import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
@@ -259,7 +260,7 @@ function Profile() {
     <>
       <Head>
         <Who>
-          <img src={me.avatar} alt="" />
+          <UserAvatar src={me.avatar} size={72} />
           <div>
             <h1>
               {me.name} <PlanBadge />
