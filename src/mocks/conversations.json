@@ -1,0 +1,28 @@
+[
+  {
+    "partner": "minji",
+    "unread": 2,
+    "messages": [
+      { "id": "m-minji-1", "sender": "haneul", "kind": "text", "content": "민지님 토끼 우유 테마 너무 귀여워요!", "time": "2026-12-02T20:10:00+09:00" },
+      { "id": "m-minji-2", "sender": "minji", "kind": "text", "content": "헉 고마워요 🐰 써 보셨어요?", "time": "2026-12-02T20:14:00+09:00" },
+      { "id": "m-minji-3", "sender": "minji", "kind": "post", "content": "post-1", "time": "2026-12-03T09:20:00+09:00" },
+      { "id": "m-minji-4", "sender": "minji", "kind": "text", "content": "다음엔 겨울 버전도 만들어 볼까 해요. 의견 주세요!", "time": "2026-12-03T09:21:00+09:00" }
+    ]
+  },
+  {
+    "partner": "sora",
+    "unread": 0,
+    "messages": [
+      { "id": "m-sora-1", "sender": "sora", "kind": "text", "content": "노을 사진 쓰셔도 돼요. 테마 배경으로 딱일 듯!", "time": "2026-12-01T18:30:00+09:00" },
+      { "id": "m-sora-2", "sender": "sora", "kind": "photo", "content": "/mock/photos/p3.svg", "time": "2026-12-01T18:31:00+09:00" },
+      { "id": "m-sora-3", "sender": "haneul", "kind": "text", "content": "와 감사해요. 완성되면 보여 드릴게요 🙌", "time": "2026-12-01T18:40:00+09:00" }
+    ]
+  },
+  {
+    "partner": "pixelbear",
+    "unread": 1,
+    "messages": [
+      { "id": "m-pixelbear-1", "sender": "pixelbear", "kind": "text", "content": "픽셀 아트 갤러리 사이트 템플릿 공유해 드릴까요?", "time": "2026-11-29T13:02:00+09:00" }
+    ]
+  }
+]

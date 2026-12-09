@@ -11,6 +11,7 @@ import BottomSheet from '../components/BottomSheet.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
 import PostCard from '../components/PostCard.jsx'
 import FollowButton from '../components/FollowButton.jsx'
+import Icon from '../components/Icon.jsx'
 import ProfileHeader from '../components/ProfileHeader.jsx'
 import SitePreview from '../components/SitePreview.jsx'
 import { useFollows } from '../hooks/useFollows.js'
@@ -43,6 +44,23 @@ const Notice = styled.div`
 const Address = styled.p`
   color: ${({ theme }) => theme.colors.point} !important;
   font-weight: 700;
+`
+
+// 오른쪽 위: DM 보내기 + 팔로우
+const Actions = styled.div`
+  display: flex;
+  gap: ${({ theme }) => theme.layout.space.xs};
+`
+
+const DmLink = styled(Link)`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: 50%;
+  color: ${({ theme }) => theme.colors.text};
 `
 
 const FollowsYou = styled.span`
@@ -128,7 +146,14 @@ function UserProfile() {
         site={mainSite}
         onSiteClick={() => setSiteOpen(true)}
         badge={<PlanBadge plan={user.plan} />}
-        action={<FollowButton userId={user.id} name={user.name} />}
+        action={
+          <Actions>
+            <DmLink to={`/messages/${user.id}`} aria-label={`${user.name}님에게 DM 보내기`}>
+              <Icon name="dm" size={18} />
+            </DmLink>
+            <FollowButton userId={user.id} name={user.name} />
+          </Actions>
+        }
         extra={follows.followsMe(user.id) && <FollowsYou>나를 팔로우해요</FollowsYou>}
         stats={[
           ['팔로잉', follows.followingOf(user.id).length, `/users/${user.id}/follows?tab=following`],
