@@ -7,6 +7,7 @@ import LikeButton from './LikeButton.jsx'
 import PhotoGrid, { VideoThumb } from './PhotoGrid.jsx'
 import QuoteCard from './QuoteCard.jsx'
 import RepostButton from './RepostButton.jsx'
+import ShareButton from './ShareButton.jsx'
 import TimeAgo from './TimeAgo.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
@@ -160,6 +161,7 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
         <Actions>
           <RepostButton post={post} />
           <LikeButton count={post.likes} />
+          <ShareButton post={post} />
         </Actions>
       </Body>
     </Article>
