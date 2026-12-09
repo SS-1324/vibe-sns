@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import styled from 'styled-components'
+import { getPost } from '../api/posts.js'
+import { getUser } from '../api/users.js'
+import { usePostStore } from '../store/usePostStore.js'
+import TimeAgo from './TimeAgo.jsx'
+
+// 인용한 글을 작게 보여 주는 카드. linked이면 누를 때 원래 글 상세로 간다.
+const Box = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: ${({ theme }) => theme.layout.space.sm} ${({ theme }) => theme.layout.space.md};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.layout.radius.md};
+  background: ${({ theme }) => theme.colors.background};
+  cursor: ${({ $linked }) => ($linked ? 'pointer' : 'default')};
+  min-width: 0;
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.point};
+  }
+`
+
+const Head = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+
+  img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    color: ${({ theme }) => theme.colors.subText};
+  }
+`
+
+const Text = styled.p`
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  line-height: 1.5;
+  word-break: break-word;
+`
+
+const Media = styled.img`
+  width: 100%;
+  max-height: 140px;
+  border-radius: ${({ theme }) => theme.layout.radius.sm};
+  object-fit: cover;
+`
+
+const Missing = styled(Box)`
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+`
+
+function QuoteCard({ postId, linked = false }) {
+  const navigate = useNavigate()
+  const myPost = usePostStore((s) => s.myPosts.find((p) => p.id === postId))
+  const [result, setResult] = useState({ key: null, post: null, author: null })
+
+  useEffect(() => {
+    let ignore = false
+    // 내가 쓴 글이면 store에서, 아니면 api에서
+    const load = myPost ? Promise.resolve(myPost) : getPost(postId)
+    load.then(async (post) => {
+      const author = post ? await getUser(post.authorId) : null
+      if (!ignore) setResult({ key: postId, post, author })
+    })
+    return () => {
+      ignore = true
+    }
+  }, [postId, myPost])
+
+  if (result.key !== postId) return <Missing>불러오는 중…</Missing>
+  const { post, author } = result
+  if (!post) return <Missing>찾을 수 없는 글이에요.</Missing>
+
+  const open = (e) => {
+    e.stopPropagation() // 바깥 카드(내 글 상세)로 번지지 않게
+    navigate(`/posts/${post.id}`)
+  }
+  const handlers = linked
+    ? {
+        onClick: open,
+        onKeyDown: (e) => e.key === 'Enter' && open(e),
+        role: 'link',
+        tabIndex: 0,
+        'aria-label': `인용한 글: ${author?.name ?? post.authorId}님의 글 보기`,
+      }
+    : { 'aria-label': `인용할 글: ${author?.name ?? post.authorId}님의 글` }
+
+  const media = post.photos?.[0] ?? post.video?.thumbnail
+
+  return (
+    <Box $linked={linked} {...handlers}>
+      <Head>
+        {author?.avatar && <img src={author.avatar} alt="" />}
+        <strong>{author?.name ?? post.authorId}</strong>
+        <span>@{post.authorId}</span>
+        <span>·</span>
+        <span>
+          <TimeAgo iso={post.createdAt} />
+        </span>
+      </Head>
+      {post.text && <Text>{post.text}</Text>}
+      {media && <Media src={media} alt="" />}
+    </Box>
+  )
+}
+
+export default QuoteCard

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { getPosts } from '../api/posts.js'
+import { buildFeed } from '../api/feed.js'
+import { getPosts, getReposts } from '../api/posts.js'
 import { getUsers } from '../api/users.js'
 import Icon from '../components/Icon.jsx'
 import PostCard from '../components/PostCard.jsx'
@@ -9,7 +10,7 @@ import Toast from '../components/Toast.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 
-// S3 홈 피드: 내가 쓴 글(store) + mock 게시물을 최신순으로
+// S3 홈 피드: 내가 쓴 글·내 리포스트(store) + mock 게시물·리포스트를 최신순으로
 const HiddenTitle = styled.h1`
   position: absolute;
   width: 1px;
@@ -79,15 +80,18 @@ function Home() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
   const myPosts = usePostStore((s) => s.myPosts)
+  const myReposts = usePostStore((s) => s.myReposts)
   const [feed, setFeed] = useState(null)
+  const [reposts, setReposts] = useState([])
   const [users, setUsers] = useState({})
   // 글쓰기에서 넘어올 때 전달된 안내 문구 ("게시했어요")
   const [toast, setToast] = useState(location.state?.toast ?? '')
   const clearToast = useCallback(() => setToast(''), [])
 
   useEffect(() => {
-    Promise.all([getPosts(), getUsers()]).then(([posts, list]) => {
+    Promise.all([getPosts(), getReposts(), getUsers()]).then(([posts, others, list]) => {
       setFeed(posts)
+      setReposts(others)
       setUsers(Object.fromEntries(list.map((u) => [u.id, u])))
     })
   }, [])
@@ -98,7 +102,12 @@ function Home() {
   }, [location.state, navigate])
 
   const myIds = new Set(myPosts.map((p) => p.id))
-  const posts = feed ? [...myPosts, ...feed] : []
+  const items = feed
+    ? buildFeed(
+        [...myPosts, ...feed],
+        [...myReposts.map((r) => ({ ...r, userId: me.id })), ...reposts],
+      )
+    : []
 
   return (
     <>
@@ -111,8 +120,14 @@ function Home() {
 
       {!feed && [0, 1, 2].map((i) => <Skeleton key={i} />)}
 
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} author={users[post.authorId]} isMine={myIds.has(post.id)} />
+      {items.map(({ key, post, repostedBy }) => (
+        <PostCard
+          key={key}
+          post={post}
+          author={users[post.authorId]}
+          isMine={myIds.has(post.id)}
+          repostedBy={repostedBy ? (users[repostedBy] ?? { id: repostedBy }) : null}
+        />
       ))}
 
       <Fab to="/compose" aria-label="새 글 쓰기">

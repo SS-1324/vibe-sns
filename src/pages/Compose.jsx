@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { POST_LIMITS } from '../api/posts.js'
 import BackBar from '../components/BackBar.jsx'
 import Button from '../components/Button.jsx'
 import Icon from '../components/Icon.jsx'
+import QuoteCard from '../components/QuoteCard.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 
 // S5 글쓰기: 글(최대 200자) + 가짜 첨부(사진 최대 16장 또는 영상 1개)
+// 주소에 ?quote=글id가 있으면 "인용하기": 원래 글 카드가 아래에 붙는다 (200자는 내 글에만 적용)
 // 실제 파일을 고르지 않는다. 누를 때마다 준비된 예시 사진/영상이 하나씩 붙는다.
 const SAMPLE_PHOTOS = Array.from({ length: 12 }, (_, i) => `/mock/photos/p${i + 1}.svg`)
 const SAMPLE_VIDEO = { thumbnail: '/mock/photos/p8.svg', duration: '0:30' }
@@ -170,6 +172,8 @@ function Compose() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
   const addPost = usePostStore((s) => s.addPost)
+  const [searchParams] = useSearchParams()
+  const quoteOf = searchParams.get('quote')
   const [text, setText] = useState('')
   const [photos, setPhotos] = useState([])
   const [video, setVideo] = useState(null)
@@ -206,13 +210,13 @@ function Compose() {
   const submit = (e) => {
     e.preventDefault()
     if (!canPost) return
-    addPost({ authorId: me.id, text: text.trim(), photos, video })
-    navigate('/', { state: { toast: '게시했어요' } })
+    addPost({ authorId: me.id, text: text.trim(), photos, video, ...(quoteOf ? { quoteOf } : {}) })
+    navigate('/', { state: { toast: quoteOf ? '인용해서 게시했어요' : '게시했어요' } })
   }
 
   return (
     <>
-      <BackBar title="글쓰기" fallback="/" />
+      <BackBar title={quoteOf ? '인용하기' : '글쓰기'} fallback="/" />
       <Form onSubmit={submit}>
         <HiddenTitle>글쓰기</HiddenTitle>
         <Writer>
@@ -220,7 +224,7 @@ function Compose() {
           <div>
             <TextArea
               aria-label="글 내용"
-              placeholder="오늘 무엇을 보여 줄까요?"
+              placeholder={quoteOf ? '이 글에 한마디 붙이기' : '오늘 무엇을 보여 줄까요?'}
               value={text}
               maxLength={POST_LIMITS.maxText}
               // 붙여넣기·한글 조합 중에도 200자를 넘지 않도록 한 번 더 자른다
@@ -231,6 +235,8 @@ function Compose() {
             </Counter>
           </div>
         </Writer>
+
+        {quoteOf && <QuoteCard postId={quoteOf} />}
 
         {photos.length > 0 && (
           <Thumbs aria-label="첨부한 사진">

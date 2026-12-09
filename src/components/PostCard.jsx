@@ -1,10 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
+import Icon from './Icon.jsx'
 import LikeButton from './LikeButton.jsx'
 import PhotoGrid, { VideoThumb } from './PhotoGrid.jsx'
+import QuoteCard from './QuoteCard.jsx'
+import RepostButton from './RepostButton.jsx'
 import TimeAgo from './TimeAgo.jsx'
 
 // 피드의 게시물 카드. 누르면 상세(/posts/:id)로 간다. 상세에서는 detail=true로 전체를 보여 준다.
+// repostedBy: 리포스트한 사람(위에 "○○님이 리포스트함" 줄), post.quoteOf: 인용한 글이 있으면 인용 카드를 붙인다.
 const Article = styled.article`
   display: grid;
   grid-template-columns: 44px 1fr;
@@ -22,6 +26,28 @@ const Article = styled.article`
     outline: 2px solid ${({ theme }) => theme.colors.point};
     outline-offset: -2px;
   }
+`
+
+// 아이콘은 프로필 이미지 열 오른쪽 끝에, 글자는 본문 열에 맞춘다
+const RepostLine = styled.p`
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: ${({ theme }) => theme.layout.space.md};
+  align-items: center;
+  margin: 0 0 -6px;
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  font-weight: 700;
+
+  svg {
+    justify-self: end;
+  }
+`
+
+const Actions = styled.div`
+  display: flex;
+  gap: ${({ theme }) => theme.layout.space.lg};
 `
 
 const Avatar = styled.img`
@@ -72,7 +98,7 @@ const Mine = styled.span`
   font-weight: 700;
 `
 
-function PostCard({ post, author, detail = false, isMine = false }) {
+function PostCard({ post, author, detail = false, isMine = false, repostedBy = null }) {
   const navigate = useNavigate()
   const open = () => navigate(`/posts/${post.id}`)
 
@@ -89,6 +115,12 @@ function PostCard({ post, author, detail = false, isMine = false }) {
 
   return (
     <Article $clickable={clickable} {...handlers}>
+      {repostedBy && (
+        <RepostLine>
+          <Icon name="repost" size={16} />
+          <span>{repostedBy.name ?? repostedBy.id}님이 리포스트함</span>
+        </RepostLine>
+      )}
       <Avatar src={author?.avatar} alt="" />
       <Body>
         <Head>
@@ -103,9 +135,11 @@ function PostCard({ post, author, detail = false, isMine = false }) {
         {post.text && <Text $detail={detail}>{post.text}</Text>}
         <PhotoGrid photos={post.photos} max={detail ? 16 : 4} />
         {post.video && <VideoThumb video={post.video} />}
-        <div>
+        {post.quoteOf && <QuoteCard postId={post.quoteOf} linked />}
+        <Actions>
+          <RepostButton post={post} />
           <LikeButton count={post.likes} />
-        </div>
+        </Actions>
       </Body>
     </Article>
   )

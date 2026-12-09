@@ -6,29 +6,41 @@
     "photos": ["/mock/photos/p4.svg"],
     "video": null,
     "likes": 128,
+    "reposts": 24,
     "createdAt": "2026-12-03T08:40:00+09:00"
+  },
+  {
+    "id": "post-11",
+    "authorId": "doyun",
+    "text": "이거 진짜 AI로 만든 거래요. 저도 주말에 하나 만들어 봐야지 🎮",
+    "photos": [],
+    "video": null,
+    "quoteOf": "post-2",
+    "likes": 15,
+    "reposts": 2,
+    "createdAt": "2026-12-03T08:10:00+09:00"
   },
   {
     "id": "post-2",
     "authorId": "jiho",
     "text": "AI한테 '점프하는 고양이 게임' 만들어 달라고 했더니 진짜 나옴. 오늘 밤엔 점수판 붙여 볼 예정.",
     "photos": [],
-    "video": { "thumbnail": "/mock/photos/p8.svg", "duration": "0:42" },
+    "video": {
+      "thumbnail": "/mock/photos/p8.svg",
+      "duration": "0:42"
+    },
     "likes": 87,
+    "reposts": 31,
     "createdAt": "2026-12-03T07:55:00+09:00"
   },
   {
     "id": "post-3",
     "authorId": "pixelbear",
     "text": "이번 달 픽셀 아트 16장 한 번에 올립니다. 갤러리 사이트에도 정리해 뒀어요.",
-    "photos": [
-      "/mock/photos/p1.svg", "/mock/photos/p2.svg", "/mock/photos/p3.svg", "/mock/photos/p4.svg",
-      "/mock/photos/p5.svg", "/mock/photos/p6.svg", "/mock/photos/p7.svg", "/mock/photos/p8.svg",
-      "/mock/photos/p9.svg", "/mock/photos/p10.svg", "/mock/photos/p11.svg", "/mock/photos/p12.svg",
-      "/mock/photos/p1.svg", "/mock/photos/p3.svg", "/mock/photos/p5.svg", "/mock/photos/p7.svg"
-    ],
+    "photos": ["/mock/photos/p1.svg", "/mock/photos/p2.svg", "/mock/photos/p3.svg", "/mock/photos/p4.svg", "/mock/photos/p5.svg", "/mock/photos/p6.svg", "/mock/photos/p7.svg", "/mock/photos/p8.svg", "/mock/photos/p9.svg", "/mock/photos/p10.svg", "/mock/photos/p11.svg", "/mock/photos/p12.svg", "/mock/photos/p1.svg", "/mock/photos/p3.svg", "/mock/photos/p5.svg", "/mock/photos/p7.svg"],
     "video": null,
     "likes": 342,
+    "reposts": 57,
     "createdAt": "2026-12-03T07:10:00+09:00"
   },
   {
@@ -38,6 +50,7 @@
     "photos": ["/mock/photos/p7.svg", "/mock/photos/p10.svg"],
     "video": null,
     "likes": 56,
+    "reposts": 6,
     "createdAt": "2026-12-02T18:20:00+09:00"
   },
   {
@@ -47,6 +60,7 @@
     "photos": ["/mock/photos/p9.svg"],
     "video": null,
     "likes": 73,
+    "reposts": 18,
     "createdAt": "2026-12-02T15:05:00+09:00"
   },
   {
@@ -56,6 +70,7 @@
     "photos": ["/mock/photos/p2.svg", "/mock/photos/p5.svg", "/mock/photos/p11.svg"],
     "video": null,
     "likes": 21,
+    "reposts": 2,
     "createdAt": "2026-12-02T12:30:00+09:00"
   },
   {
@@ -65,6 +80,7 @@
     "photos": ["/mock/photos/p12.svg"],
     "video": null,
     "likes": 64,
+    "reposts": 9,
     "createdAt": "2026-12-01T21:45:00+09:00"
   },
   {
@@ -74,6 +90,7 @@
     "photos": [],
     "video": null,
     "likes": 19,
+    "reposts": 1,
     "createdAt": "2026-12-01T10:00:00+09:00"
   },
   {
@@ -81,8 +98,12 @@
     "authorId": "pixelbear",
     "text": "작업 과정 영상. 한 장 그리는 데 3시간 걸렸어요.",
     "photos": [],
-    "video": { "thumbnail": "/mock/photos/p6.svg", "duration": "1:15" },
+    "video": {
+      "thumbnail": "/mock/photos/p6.svg",
+      "duration": "1:15"
+    },
     "likes": 150,
+    "reposts": 22,
     "createdAt": "2026-11-30T20:10:00+09:00"
   },
   {
@@ -92,6 +113,7 @@
     "photos": ["/mock/photos/p3.svg", "/mock/photos/p9.svg", "/mock/photos/p10.svg", "/mock/photos/p12.svg"],
     "video": null,
     "likes": 34,
+    "reposts": 4,
     "createdAt": "2026-11-30T09:30:00+09:00"
   }
 ]

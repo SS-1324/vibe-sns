@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { getPostsByUser } from '../api/posts.js'
+import { buildFeed } from '../api/feed.js'
+import { getPosts } from '../api/posts.js'
 import { toSiteUrl } from '../api/sites.js'
-import { getUser } from '../api/users.js'
+import { getUser, getUsers } from '../api/users.js'
 import Icon from '../components/Icon.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
 import PostCard from '../components/PostCard.jsx'
@@ -223,17 +224,19 @@ function Profile() {
   const me = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const myNewPosts = usePostStore((s) => s.myPosts)
+  const myReposts = usePostStore((s) => s.myReposts)
   const allSites = useSiteStore((s) => s.mySites)
   const appliedName = useThemeStore((s) => s.appliedName)
   const appliedId = useThemeStore((s) => s.appliedId)
   const appliedDesign = useThemeStore((s) => s.appliedDesign)
   const ownedCount = useThemeStore((s) => s.ownedIds.length)
-  const [result, setResult] = useState({ key: null, profile: null, posts: [] })
+  const [result, setResult] = useState({ key: null, profile: null, posts: [], users: {} })
 
   useEffect(() => {
     let ignore = false
-    Promise.all([getUser(me.id), getPostsByUser(me.id)]).then(([profile, posts]) => {
-      if (!ignore) setResult({ key: me.id, profile, posts })
+    Promise.all([getUser(me.id), getPosts(), getUsers()]).then(([profile, posts, list]) => {
+      const users = Object.fromEntries(list.map((u) => [u.id, u]))
+      if (!ignore) setResult({ key: me.id, profile, posts, users })
     })
     return () => {
       ignore = true
@@ -241,9 +244,16 @@ function Profile() {
   }, [me.id])
 
   const sites = allSites.filter((s) => s.ownerId === me.id)
-  const posts = [...myNewPosts.filter((p) => p.authorId === me.id), ...result.posts]
+  // 내 글 + 내가 리포스트한 글 (리포스트 대상은 전체 글에서 찾는다)
+  const allPosts = [...myNewPosts, ...result.posts]
+  const posts = allPosts.filter((p) => p.authorId === me.id)
+  const items = buildFeed(
+    posts,
+    myReposts.map((r) => ({ ...r, userId: me.id })),
+    allPosts,
+  )
   const myIds = new Set(myNewPosts.map((p) => p.id))
-  const author = { id: me.id, name: me.name, avatar: me.avatar }
+  const authorOf = (id) => (id === me.id ? { id: me.id, name: me.name, avatar: me.avatar } : result.users[id])
 
   return (
     <>
@@ -320,14 +330,20 @@ function Profile() {
         </CreatorLink>
       </Section>
 
-      <PostsTitle>내 글</PostsTitle>
-      {result.key === me.id && posts.length === 0 && (
+      <PostsTitle>내 글 · 리포스트</PostsTitle>
+      {result.key === me.id && items.length === 0 && (
         <Empty style={{ padding: 16 }}>
           아직 쓴 글이 없어요. <Link to="/compose">첫 글 쓰기</Link>
         </Empty>
       )}
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} author={author} isMine={myIds.has(post.id)} />
+      {items.map(({ key, post, repostedBy }) => (
+        <PostCard
+          key={key}
+          post={post}
+          author={authorOf(post.authorId)}
+          isMine={myIds.has(post.id)}
+          repostedBy={repostedBy ? authorOf(repostedBy) : null}
+        />
       ))}
 
       <Logout
