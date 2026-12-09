@@ -61,8 +61,10 @@
       "defaultAvatar": "/mock/theme-midnight/avatar.svg",
       "navIcons": {
         "home": "/mock/theme-midnight/nav-home.svg",
+        "search": "/mock/theme-midnight/nav-search.svg",
         "theme": "/mock/theme-midnight/nav-theme.svg",
         "create": "/mock/theme-midnight/nav-create.svg",
+        "dm": "/mock/theme-midnight/nav-dm.svg",
         "site": "/mock/theme-midnight/nav-site.svg",
         "profile": "/mock/theme-midnight/nav-profile.svg"
       }
@@ -100,8 +102,10 @@
       "defaultAvatar": "/mock/theme-forest-note/avatar.svg",
       "navIcons": {
         "home": "/mock/theme-forest-note/nav-home.svg",
+        "search": "/mock/theme-forest-note/nav-search.svg",
         "theme": "/mock/theme-forest-note/nav-theme.svg",
         "create": "/mock/theme-forest-note/nav-create.svg",
+        "dm": "/mock/theme-forest-note/nav-dm.svg",
         "site": "/mock/theme-forest-note/nav-site.svg",
         "profile": "/mock/theme-forest-note/nav-profile.svg"
       }
@@ -139,8 +143,10 @@
       "defaultAvatar": "/mock/theme-neon-grid/avatar.svg",
       "navIcons": {
         "home": "/mock/theme-neon-grid/nav-home.svg",
+        "search": "/mock/theme-neon-grid/nav-search.svg",
         "theme": "/mock/theme-neon-grid/nav-theme.svg",
         "create": "/mock/theme-neon-grid/nav-create.svg",
+        "dm": "/mock/theme-neon-grid/nav-dm.svg",
         "site": "/mock/theme-neon-grid/nav-site.svg",
         "profile": "/mock/theme-neon-grid/nav-profile.svg"
       }
@@ -178,8 +184,10 @@
       "defaultAvatar": "/mock/theme-bunny-milk/avatar.svg",
       "navIcons": {
         "home": "/mock/theme-bunny-milk/nav-home.svg",
+        "search": "/mock/theme-bunny-milk/nav-search.svg",
         "theme": "/mock/theme-bunny-milk/nav-theme.svg",
         "create": "/mock/theme-bunny-milk/nav-create.svg",
+        "dm": "/mock/theme-bunny-milk/nav-dm.svg",
         "site": "/mock/theme-bunny-milk/nav-site.svg",
         "profile": "/mock/theme-bunny-milk/nav-profile.svg"
       }
@@ -217,8 +225,10 @@
       "defaultAvatar": "/mock/theme-bear-cafe/avatar.svg",
       "navIcons": {
         "home": "/mock/theme-bear-cafe/nav-home.svg",
+        "search": "/mock/theme-bear-cafe/nav-search.svg",
         "theme": "/mock/theme-bear-cafe/nav-theme.svg",
         "create": "/mock/theme-bear-cafe/nav-create.svg",
+        "dm": "/mock/theme-bear-cafe/nav-dm.svg",
         "site": "/mock/theme-bear-cafe/nav-site.svg",
         "profile": "/mock/theme-bear-cafe/nav-profile.svg"
       }
@@ -256,8 +266,10 @@
       "defaultAvatar": "/mock/theme-robot-friend/avatar.svg",
       "navIcons": {
         "home": "/mock/theme-robot-friend/nav-home.svg",
+        "search": "/mock/theme-robot-friend/nav-search.svg",
         "theme": "/mock/theme-robot-friend/nav-theme.svg",
         "create": "/mock/theme-robot-friend/nav-create.svg",
+        "dm": "/mock/theme-robot-friend/nav-dm.svg",
         "site": "/mock/theme-robot-friend/nav-site.svg",
         "profile": "/mock/theme-robot-friend/nav-profile.svg"
       }

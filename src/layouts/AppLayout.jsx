@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 import Icon from '../components/Icon.jsx'
 import NavIcon from '../components/NavIcon.jsx'
-import { NAV_ITEMS } from './navItems.js'
+import { SIDE_ITEMS, TAB_ITEMS } from './navItems.js'
 
 const wide = (styles) => css`
   @media (min-width: ${({ theme }) => theme.layout.wide}) {
@@ -49,7 +49,8 @@ const SideLink = styled(NavLink)`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.layout.space.md};
-  padding: ${({ theme }) => `${theme.layout.space.md}`};
+  /* 메뉴가 9개라 세로 여백을 조금 줄인다 */
+  padding: 12px ${({ theme }) => theme.layout.space.md};
   border-radius: ${({ theme }) => theme.layout.radius.full};
   color: ${({ theme }) => theme.colors.text};
   font-size: ${({ theme }) => theme.layout.fontSize.lg};
@@ -99,6 +100,16 @@ const TopLogo = styled(Logo)`
 
   ${wide(css`
     visibility: hidden;
+  `)}
+`
+
+// 상단 바 오른쪽 (모바일): 테마 · 알림. 넓은 화면에서는 좌측 메뉴에 있으므로 숨긴다
+const TopActions = styled.div`
+  display: flex;
+  gap: ${({ theme }) => theme.layout.space.xs};
+
+  ${wide(css`
+    display: none;
   `)}
 `
 
@@ -160,7 +171,7 @@ function AppLayout() {
     <Shell>
       <SideNav aria-label="주 메뉴">
         <Logo to="/">vibe-sns</Logo>
-        {NAV_ITEMS.map((item) => (
+        {SIDE_ITEMS.map((item) => (
           <SideLink key={item.to} to={item.to} end={item.end}>
             {({ isActive }) => (
               <>
@@ -175,16 +186,21 @@ function AppLayout() {
       <Main>
         <TopBar>
           <TopLogo to="/">vibe-sns</TopLogo>
-          <BellLink to="/notifications" aria-label="알림">
-            {({ isActive }) => <Icon name="bell" active={isActive} />}
-          </BellLink>
+          <TopActions>
+            <BellLink to="/themes" aria-label="테마">
+              {({ isActive }) => <NavIcon name="theme" active={isActive} />}
+            </BellLink>
+            <BellLink to="/notifications" aria-label="알림">
+              {({ isActive }) => <Icon name="bell" active={isActive} />}
+            </BellLink>
+          </TopActions>
         </TopBar>
         <Outlet />
       </Main>
 
       <BottomTab aria-label="하단 메뉴">
         <TabList>
-          {NAV_ITEMS.map((item) => (
+          {TAB_ITEMS.map((item) => (
             <TabLink key={item.to} to={item.to} end={item.end}>
               {({ isActive }) => (
                 <>

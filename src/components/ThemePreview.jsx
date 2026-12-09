@@ -156,7 +156,7 @@ const Character = styled.img`
   filter: drop-shadow(0 0.3em 0.4em rgba(0, 0, 0, 0.15));
 `
 
-const TAB_ICONS = ['home', 'theme', 'create', 'site', 'profile']
+const TAB_ICONS = ['home', 'search', 'create', 'dm', 'profile'] // 하단 탭과 같은 순서
 
 function ThemePreview({ design, size = 'compact' }) {
   const theme = buildTheme(sanitizeDesign(design))

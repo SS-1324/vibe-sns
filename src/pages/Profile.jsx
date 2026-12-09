@@ -113,6 +113,7 @@ const MENU = [
   { to: '/creator', icon: 'theme', title: '판매자 대시보드', desc: '내가 만든 테마의 판매량과 심사 상태' },
   { to: '/themes/mine', icon: 'shield', title: '테마 보관함', desc: '받은 테마 · 적용 · 기본으로 되돌리기' },
   { to: '/sites', icon: 'site', title: '내 웹 관리', desc: '사이트 목록 · 대표 사이트 정하기' },
+  { to: '/settings', icon: 'settings', title: '설정', desc: '계정 · 알림 · 접근성 · 고객센터' },
 ]
 
 function Profile() {

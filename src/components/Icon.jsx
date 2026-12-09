@@ -30,6 +30,32 @@ const PATHS = {
       <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5 20 20" fill="none" />
+    </>
+  ),
+  dm: (
+    <>
+      <path d="M21 3 3 10.5l7 2.5 2.5 7z" />
+      <path d="M21 3 10 13" fill="none" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="2.2" fill="none" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" />
+    </>
+  ),
+  share: (
+    <>
+      <path d="M12 3v12" fill="none" />
+      <path d="M7.5 7.5 12 3l4.5 4.5" fill="none" />
+      <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" />
+    </>
+  ),
   bell: (
     <>
       <path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z" />

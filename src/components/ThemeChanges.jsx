@@ -72,7 +72,7 @@ const ThemeImg = styled.img`
   border-radius: ${({ $round }) => ($round ? '50%' : '0')};
 `
 
-const NAV_KEYS = ['home', 'theme', 'create', 'site', 'profile']
+const NAV_KEYS = ['home', 'search', 'theme', 'create', 'dm', 'site', 'profile']
 
 const ICON_LABEL = { line: '얇은 선', filled: '채움', rounded: '둥근 굵은 선' }
 
