@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPlans } from '../api/plans.js'
-import { toSiteUrl } from '../api/sites.js'
+import { pickMainSite, toSiteUrl } from '../api/sites.js'
 import { getTemplates } from '../api/templates.js'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
@@ -166,6 +166,34 @@ const SiteMeta = styled.div`
   }
 `
 
+// 대표 사이트 표시 / "대표로 설정" 버튼 줄
+const MainRow = styled.div`
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${({ theme }) => theme.layout.space.sm};
+  padding: 6px 4px 2px;
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+
+  strong {
+    color: ${({ theme }) => theme.colors.point};
+  }
+
+  button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid ${({ theme }) => theme.colors.point};
+    border-radius: ${({ theme }) => theme.layout.radius.full};
+    background: transparent;
+    color: ${({ theme }) => theme.colors.point};
+    font-weight: 700;
+    white-space: nowrap;
+  }
+`
+
 const Status = styled.span`
   padding: 0 8px;
   border-radius: ${({ theme }) => theme.layout.radius.full};
@@ -223,6 +251,8 @@ function Sites() {
   const me = useAuthStore((s) => s.user)
   const plan = usePlanStore((s) => s.plan)
   const allSites = useSiteStore((s) => s.mySites)
+  const mainSiteId = useSiteStore((s) => s.mainSiteId)
+  const setMainSite = useSiteStore((s) => s.setMainSite)
   const [data, setData] = useState(null)
   const [upsellOpen, setUpsellOpen] = useState(false)
 
@@ -237,6 +267,7 @@ function Sites() {
   }, [])
 
   const sites = allSites.filter((s) => s.ownerId === me.id)
+  const mainSite = pickMainSite(sites, mainSiteId)
   const currentPlan = data?.plans.plans.find((p) => p.id === plan)
   const premiumPlan = data?.plans.plans.find((p) => p.id === 'premium')
   const maxSites = currentPlan?.maxSites ?? 1
@@ -301,6 +332,21 @@ function Sites() {
                     </Link>
                   </SiteMeta>
                 </SiteInfo>
+                <MainRow>
+                  {site.id === mainSite?.id ? (
+                    <>
+                      <strong>★ 프로필 대표 사이트</strong>
+                      <span>프로필 맨 위에 걸려요</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>프로필 맨 위에 걸 사이트</span>
+                      <button type="button" onClick={() => setMainSite(site.id)}>
+                        대표로 설정
+                      </button>
+                    </>
+                  )}
+                </MainRow>
               </SiteCard>
             ))}
           </List>
