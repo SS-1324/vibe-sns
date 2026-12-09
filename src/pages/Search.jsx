@@ -1,11 +1,391 @@
-import BackBar from '../components/BackBar.jsx'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import styled from 'styled-components'
+import { getPopularThemes, searchAll } from '../api/search.js'
+import { getUsers, toProfilePath } from '../api/users.js'
+import Highlight from '../components/Highlight.jsx'
+import Icon from '../components/Icon.jsx'
+import Price from '../components/Price.jsx'
+import ThemeCard from '../components/ThemeCard.jsx'
+import ThemePreview from '../components/ThemePreview.jsx'
+import TimeAgo from '../components/TimeAgo.jsx'
+import UserAvatar from '../components/UserAvatar.jsx'
+import { useAuthStore } from '../store/useAuthStore.js'
+import { usePostStore } from '../store/usePostStore.js'
+import { useSearchStore } from '../store/useSearchStore.js'
 
-// S18 검색 — 다음 태스크에서 채운다 (T27에서는 메뉴 연결만)
+// S18 검색: 사람 · 글 · 테마 탭. 검색어와 탭은 주소(?q=&tab=)에 담아 뒤로 가기에도 남게 한다.
+// 입력 전에는 최근 검색어와 인기 테마를 보여 준다.
+const TABS = [
+  { id: 'users', label: '사람' },
+  { id: 'posts', label: '글' },
+  { id: 'themes', label: '테마' },
+]
+
+const Bar = styled.form`
+  position: sticky;
+  top: 56px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.layout.space.sm};
+  padding: ${({ theme }) => theme.layout.space.sm} ${({ theme }) => theme.layout.space.md};
+  background: ${({ theme }) => theme.colors.background};
+`
+
+const Field = styled.label`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.layout.space.sm};
+  min-height: 44px;
+  padding: 0 ${({ theme }) => theme.layout.space.md};
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.subText};
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text};
+    font: inherit;
+    font-size: ${({ theme }) => theme.layout.fontSize.md};
+  }
+`
+
+const Clear = styled.button`
+  display: flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.subText};
+`
+
+const Tabs = styled.div`
+  display: flex;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+`
+
+const Tab = styled.button`
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 3px solid ${({ $on, theme }) => ($on ? theme.colors.point : 'transparent')};
+  background: transparent;
+  color: ${({ $on, theme }) => ($on ? theme.colors.text : theme.colors.subText)};
+  font: inherit;
+  font-weight: 700;
+`
+
+const Section = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.layout.space.sm};
+  padding: ${({ theme }) => theme.layout.space.md};
+
+  h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    font-size: ${({ theme }) => theme.layout.fontSize.md};
+  }
+
+  h2 button {
+    border: 0;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.subText};
+    font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  }
+`
+
+const Chips = styled.ul`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.layout.space.sm};
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`
+
+const Chip = styled.li`
+  display: flex;
+  align-items: center;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+
+  button {
+    min-height: 34px;
+    border: 0;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text};
+    font: inherit;
+  }
+
+  button:first-child {
+    padding: 0 4px 0 12px;
+  }
+
+  button:last-child {
+    display: flex;
+    padding: 0 8px 0 4px;
+    color: ${({ theme }) => theme.colors.subText};
+  }
+`
+
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${({ theme }) => theme.layout.space.sm};
+`
+
+const Row = styled(Link)`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.layout.space.md};
+  padding: ${({ theme }) => theme.layout.space.md};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.surface};
+  }
+`
+
+const RowText = styled.div`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong,
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span,
+  small {
+    color: ${({ theme }) => theme.colors.subText};
+    font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  }
+
+  p {
+    display: -webkit-box;
+    margin: 2px 0 0;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+`
+
+const Thumb = styled.div`
+  flex-shrink: 0;
+  width: 64px;
+`
+
+const Empty = styled.p`
+  margin: 0;
+  padding: ${({ theme }) => theme.layout.space.lg} ${({ theme }) => theme.layout.space.md};
+  color: ${({ theme }) => theme.colors.subText};
+  text-align: center;
+`
+
 function Search() {
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const tab = params.get('tab') ?? 'users'
+  const me = useAuthStore((s) => s.user)
+  const myPosts = usePostStore((s) => s.myPosts)
+  const { recent, addRecent, removeRecent, clearRecent } = useSearchStore()
+  const [result, setResult] = useState({ key: null, data: null })
+  const [extra, setExtra] = useState({ popular: [], users: {} })
+
+  // 입력 전 추천 · 작성자 이름 (한 번만)
+  useEffect(() => {
+    Promise.all([getPopularThemes(), getUsers()]).then(([popular, list]) =>
+      setExtra({ popular, users: Object.fromEntries(list.map((u) => [u.id, u])) }),
+    )
+  }, [])
+
+  // 검색어가 바뀔 때마다 검색 (늦게 도착한 옛 결과는 버린다)
+  useEffect(() => {
+    let ignore = false
+    searchAll(q).then((data) => {
+      if (!ignore) setResult({ key: q, data })
+    })
+    return () => {
+      ignore = true
+    }
+  }, [q])
+
+  const update = (next) => setParams({ ...Object.fromEntries(params), ...next }, { replace: true })
+  const submit = (e) => {
+    e.preventDefault()
+    addRecent(q)
+    e.currentTarget.querySelector('input')?.blur()
+  }
+  const remember = () => addRecent(q)
+
+  const data = result.key === q ? result.data : null
+  // 내가 이번에 쓴 글도 글 검색에 포함
+  const lower = q.trim().toLowerCase()
+  const myMatches = lower ? myPosts.filter((p) => p.text.toLowerCase().includes(lower)) : []
+  const lists = data && {
+    users: data.users,
+    posts: [...myMatches, ...data.posts],
+    themes: data.themes,
+  }
+
   return (
     <>
-      <BackBar title="검색" fallback="/" />
-      <p style={{ padding: 16 }}>준비 중이에요.</p>
+      <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+        검색
+      </h1>
+      <Bar role="search" onSubmit={submit}>
+        <Field>
+          <Icon name="search" size={20} />
+          <input
+            type="search"
+            aria-label="검색어"
+            placeholder="사람, 글, 테마 검색"
+            value={q}
+            enterKeyHint="search"
+            onChange={(e) => update({ q: e.target.value })}
+          />
+          {q && (
+            <Clear type="button" aria-label="검색어 지우기" onClick={() => update({ q: '' })}>
+              <Icon name="close" size={18} />
+            </Clear>
+          )}
+        </Field>
+      </Bar>
+
+      {!q.trim() && (
+        <>
+          <Section aria-label="최근 검색어">
+            <h2>
+              최근 검색어
+              {recent.length > 0 && (
+                <button type="button" onClick={clearRecent}>
+                  모두 지우기
+                </button>
+              )}
+            </h2>
+            {recent.length === 0 ? (
+              <Empty style={{ padding: 0, textAlign: 'left' }}>아직 검색한 단어가 없어요.</Empty>
+            ) : (
+              <Chips>
+                {recent.map((word) => (
+                  <Chip key={word}>
+                    <button type="button" onClick={() => update({ q: word })}>
+                      {word}
+                    </button>
+                    <button type="button" aria-label={`최근 검색어 ${word} 지우기`} onClick={() => removeRecent(word)}>
+                      <Icon name="close" size={14} />
+                    </button>
+                  </Chip>
+                ))}
+              </Chips>
+            )}
+          </Section>
+          <Section aria-label="인기 테마">
+            <h2>지금 인기 있는 테마</h2>
+            <Grid>
+              {extra.popular.map((t) => (
+                <ThemeCard key={t.id} theme={t} creatorName={extra.users[t.creatorId]?.name} />
+              ))}
+            </Grid>
+          </Section>
+        </>
+      )}
+
+      {q.trim() && (
+        <>
+          <Tabs role="tablist" aria-label="검색 결과 종류">
+            {TABS.map((t) => (
+              <Tab
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                $on={tab === t.id}
+                onClick={() => update({ tab: t.id })}
+              >
+                {t.label} {lists ? lists[t.id].length : ''}
+              </Tab>
+            ))}
+          </Tabs>
+
+          {lists && lists[tab].length === 0 && <Empty>‘{q.trim()}’에 맞는 결과가 없어요.</Empty>}
+
+          {lists &&
+            tab === 'users' &&
+            lists.users.map((u) => (
+              <Row key={u.id} to={toProfilePath(u.id, me.id)} onClick={remember}>
+                <UserAvatar src={u.avatar} size={44} />
+                <RowText>
+                  <strong>
+                    <Highlight text={u.name} query={q} />
+                  </strong>
+                  <span>
+                    @<Highlight text={u.handle ?? u.id} query={q} />
+                  </span>
+                  {u.bio && (
+                    <small>
+                      <Highlight text={u.bio} query={q} />
+                    </small>
+                  )}
+                </RowText>
+              </Row>
+            ))}
+
+          {lists &&
+            tab === 'posts' &&
+            lists.posts.map((p) => {
+              const author = p.authorId === me.id ? me : extra.users[p.authorId]
+              return (
+                <Row key={p.id} to={`/posts/${p.id}`} onClick={remember}>
+                  <UserAvatar src={author?.avatar} size={36} />
+                  <RowText>
+                    <span>
+                      <b>{author?.name ?? p.authorId}</b> · <TimeAgo iso={p.createdAt} />
+                    </span>
+                    <p>
+                      <Highlight text={p.text} query={q} />
+                    </p>
+                  </RowText>
+                </Row>
+              )
+            })}
+
+          {lists &&
+            tab === 'themes' &&
+            lists.themes.map((t) => (
+              <Row key={t.id} to={`/themes/${t.id}`} onClick={remember}>
+                <Thumb>
+                  <ThemePreview design={t.design} size="mini" />
+                </Thumb>
+                <RowText>
+                  <strong>
+                    <Highlight text={t.name} query={q} />
+                  </strong>
+                  <small>
+                    <Highlight text={t.description} query={q} />
+                  </small>
+                  <Price value={t.price} />
+                </RowText>
+              </Row>
+            ))}
+        </>
+      )}
     </>
   )
 }
