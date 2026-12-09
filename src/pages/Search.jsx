@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPopularThemes, searchAll } from '../api/search.js'
 import { getUsers, toProfilePath } from '../api/users.js'
+import FollowButton from '../components/FollowButton.jsx'
 import Highlight from '../components/Highlight.jsx'
 import Icon from '../components/Icon.jsx'
 import Price from '../components/Price.jsx'
@@ -186,6 +187,20 @@ const RowText = styled.div`
   }
 `
 
+// 사람 결과: 프로필 링크 + 팔로우 버튼 (버튼을 링크 안에 넣지 않으려고 나란히 둔다)
+const PersonRow = styled.div`
+  display: flex;
+  align-items: center;
+  padding-right: ${({ theme }) => theme.layout.space.md};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+
+  > a {
+    flex: 1;
+    min-width: 0;
+    border-bottom: 0;
+  }
+`
+
 const Thumb = styled.div`
   flex-shrink: 0;
   width: 64px;
@@ -329,7 +344,8 @@ function Search() {
           {lists &&
             tab === 'users' &&
             lists.users.map((u) => (
-              <Row key={u.id} to={toProfilePath(u.id, me.id)} onClick={remember}>
+              <PersonRow key={u.id}>
+              <Row to={toProfilePath(u.id, me.id)} onClick={remember}>
                 <UserAvatar src={u.avatar} size={44} />
                 <RowText>
                   <strong>
@@ -345,6 +361,8 @@ function Search() {
                   )}
                 </RowText>
               </Row>
+              <FollowButton userId={u.id} name={u.name} small />
+              </PersonRow>
             ))}
 
           {lists &&

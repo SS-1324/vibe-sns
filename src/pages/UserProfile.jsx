@@ -10,8 +10,10 @@ import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
 import PostCard from '../components/PostCard.jsx'
+import FollowButton from '../components/FollowButton.jsx'
 import ProfileHeader from '../components/ProfileHeader.jsx'
 import SitePreview from '../components/SitePreview.jsx'
+import { useFollows } from '../hooks/useFollows.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 
@@ -43,6 +45,15 @@ const Address = styled.p`
   font-weight: 700;
 `
 
+const FollowsYou = styled.span`
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: ${({ theme }) => theme.layout.radius.sm};
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: 12px;
+`
+
 const Close = styled.button`
   min-height: 44px;
   border: 0;
@@ -57,6 +68,7 @@ function UserProfile() {
   const me = useAuthStore((s) => s.user)
   const myPosts = usePostStore((s) => s.myPosts)
   const [siteOpen, setSiteOpen] = useState(false)
+  const follows = useFollows()
   const [result, setResult] = useState({ key: null })
 
   useEffect(() => {
@@ -116,9 +128,12 @@ function UserProfile() {
         site={mainSite}
         onSiteClick={() => setSiteOpen(true)}
         badge={<PlanBadge plan={user.plan} />}
+        action={<FollowButton userId={user.id} name={user.name} />}
+        extra={follows.followsMe(user.id) && <FollowsYou>나를 팔로우해요</FollowsYou>}
         stats={[
+          ['팔로잉', follows.followingOf(user.id).length, `/users/${user.id}/follows?tab=following`],
+          ['팔로워', follows.followersOf(user.id).length, `/users/${user.id}/follows?tab=followers`],
           ['글', theirPosts.length],
-          ['리포스트', theirReposts.length],
           ['웹사이트', result.sites.filter((s) => s.published).length],
         ]}
       />

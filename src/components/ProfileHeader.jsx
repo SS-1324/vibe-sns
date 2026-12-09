@@ -146,7 +146,8 @@ const Bio = styled.p`
 
 const Stats = styled.ul`
   display: flex;
-  gap: ${({ theme }) => theme.layout.space.lg};
+  flex-wrap: wrap;
+  gap: ${({ theme }) => theme.layout.space.xs} ${({ theme }) => theme.layout.space.lg};
   margin: 0;
   padding: 0;
   list-style: none;
@@ -157,6 +158,10 @@ const Stats = styled.ul`
     margin-right: 4px;
     color: ${({ theme }) => theme.colors.text};
     font-size: ${({ theme }) => theme.layout.fontSize.md};
+  }
+
+  a:hover {
+    text-decoration: underline;
   }
 `
 
@@ -187,6 +192,7 @@ function MainSiteBanner({ site, siteTo, onSiteClick, emptyTo }) {
 }
 
 // user: { id, name, avatar }, badge: 이름 옆 배지, action: 오른쪽 위 버튼(⋯ 메뉴 등), extra: 소개 아래 한 줄
+// stats: [[이름, 숫자, 누르면 갈 주소(선택)], ...]
 function ProfileHeader({ user, bio, site, siteTo, onSiteClick, emptyTo, badge, action, extra, stats }) {
   return (
     <>
@@ -208,10 +214,19 @@ function ProfileHeader({ user, bio, site, siteTo, onSiteClick, emptyTo, badge, a
         {extra}
         {stats && (
           <Stats aria-label="활동">
-            {stats.map(([label, value]) => (
+            {stats.map(([label, value, to]) => (
               <li key={label}>
-                <b>{value}</b>
-                {label}
+                {to ? (
+                  <Link to={to}>
+                    <b>{value}</b>
+                    {label}
+                  </Link>
+                ) : (
+                  <>
+                    <b>{value}</b>
+                    {label}
+                  </>
+                )}
               </li>
             ))}
           </Stats>

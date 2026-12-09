@@ -16,6 +16,7 @@ import SiteEdit from './pages/SiteEdit.jsx'
 import Profile from './pages/Profile.jsx'
 import UserProfile from './pages/UserProfile.jsx'
 import Search from './pages/Search.jsx'
+import FollowList from './pages/FollowList.jsx'
 import Messages from './pages/Messages.jsx'
 import Settings from './pages/Settings.jsx'
 import Notifications from './pages/Notifications.jsx'
@@ -46,6 +47,7 @@ function App() {
             <Route path="/sites/:id/edit" element={<SiteEdit />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/users/:id" element={<UserProfile />} />
+            <Route path="/users/:id/follows" element={<FollowList />} />
             <Route path="/search" element={<Search />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/settings" element={<Settings />} />

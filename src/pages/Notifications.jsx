@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getNotifications } from '../api/notifications.js'
 import { getUsers, toProfilePath } from '../api/users.js'
+import FollowButton from '../components/FollowButton.jsx'
 import Icon from '../components/Icon.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
@@ -72,6 +73,8 @@ const Row = styled.button`
   font: inherit;
   text-align: left;
   cursor: ${({ disabled }) => (disabled ? 'default' : 'pointer')};
+  /* 맞팔로우 버튼 자리만큼 글자 영역을 비운다 */
+  padding-right: ${({ $withButton }) => ($withButton ? '120px' : '')};
 
   &:hover:not(:disabled) {
     background: ${({ theme }) => theme.colors.surface};
@@ -110,6 +113,15 @@ const Avatar = styled(Link)`
     background: ${({ theme }) => theme.colors.point};
     color: ${({ theme }) => theme.colors.onPoint};
   }
+`
+
+// 팔로우 알림의 맞팔로우 버튼: 알림 줄(버튼) 밖에서 오른쪽에 겹쳐 놓는다
+const FollowSlot = styled.div`
+  position: absolute;
+  top: 50%;
+  right: 32px;
+  z-index: 1;
+  transform: translateY(-50%);
 `
 
 const Official = styled.span`
@@ -197,6 +209,7 @@ function Notifications() {
               <Row
                 type="button"
                 $unread={isUnread(n)}
+                $withButton={n.type === 'follow'}
                 disabled={!linked}
                 onClick={() => open(n)}
                 aria-label={`${n.message}${isUnread(n) ? ' (안 읽음)' : ''}`}
@@ -216,6 +229,11 @@ function Notifications() {
                 </Text>
                 <Dot $on={isUnread(n)} aria-hidden="true" />
               </Row>
+              {actor && n.type === 'follow' && (
+                <FollowSlot>
+                  <FollowButton userId={actor.id} name={actor.name} small />
+                </FollowSlot>
+              )}
               {actor && (
                 <Avatar to={toProfilePath(actor.id, me.id)} aria-label={`${actor.name}님 프로필`}>
                   <UserAvatar src={actor.avatar} size={44} />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
 import { buildFeed } from '../api/feed.js'
 import { getPosts, getReposts } from '../api/posts.js'
@@ -8,10 +8,45 @@ import Icon from '../components/Icon.jsx'
 import PostCard from '../components/PostCard.jsx'
 import Toast from '../components/Toast.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
+import { useFollows } from '../hooks/useFollows.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 
 // S3 홈 피드: 내가 쓴 글·내 리포스트(store) + mock 게시물·리포스트를 최신순으로
+// 맨 위 탭: 추천(전체) | 팔로잉(내가 팔로우한 사람 + 나의 글·리포스트만). 탭은 주소(?feed=following)에 담는다.
+const FeedTabs = styled.div`
+  position: sticky;
+  top: 56px;
+  z-index: 5;
+  display: flex;
+  background: ${({ theme }) => theme.colors.background};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+`
+
+const FeedTab = styled.button`
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 3px solid ${({ $on, theme }) => ($on ? theme.colors.point : 'transparent')};
+  background: transparent;
+  color: ${({ $on, theme }) => ($on ? theme.colors.text : theme.colors.subText)};
+  font: inherit;
+  font-weight: 700;
+`
+
+const EmptyFollowing = styled.p`
+  margin: 0;
+  padding: ${({ theme }) => theme.layout.space.lg} ${({ theme }) => theme.layout.space.md};
+  color: ${({ theme }) => theme.colors.subText};
+  text-align: center;
+  line-height: 1.6;
+
+  a {
+    color: ${({ theme }) => theme.colors.point};
+    font-weight: 700;
+  }
+`
+
 const HiddenTitle = styled.h1`
   position: absolute;
   width: 1px;
@@ -88,6 +123,9 @@ function Home() {
   const location = useLocation()
   const navigate = useNavigate()
   const theme = useTheme()
+  const [params, setParams] = useSearchParams()
+  const onlyFollowing = params.get('feed') === 'following'
+  const follows = useFollows()
   const me = useAuthStore((s) => s.user)
   const myPosts = usePostStore((s) => s.myPosts)
   const myReposts = usePostStore((s) => s.myReposts)
@@ -112,16 +150,37 @@ function Home() {
   }, [location.state, navigate])
 
   const myIds = new Set(myPosts.map((p) => p.id))
-  const items = feed
+  const all = feed
     ? buildFeed(
         [...myPosts, ...feed],
         [...myReposts.map((r) => ({ ...r, userId: me.id })), ...reposts],
       )
     : []
+  // 팔로잉 탭: 글쓴이 또는 리포스트한 사람이 나이거나 내가 팔로우한 사람인 항목만
+  const visible = new Set([me.id, ...follows.followingOf(me.id)])
+  const items = onlyFollowing ? all.filter((it) => visible.has(it.repostedBy ?? it.post.authorId)) : all
 
   return (
     <>
       <HiddenTitle>홈 피드</HiddenTitle>
+
+      <FeedTabs role="tablist" aria-label="피드 종류">
+        {[
+          ['all', '추천'],
+          ['following', '팔로잉'],
+        ].map(([id, label]) => (
+          <FeedTab
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={(id === 'following') === onlyFollowing}
+            $on={(id === 'following') === onlyFollowing}
+            onClick={() => setParams(id === 'following' ? { feed: 'following' } : {}, { replace: true })}
+          >
+            {label}
+          </FeedTab>
+        ))}
+      </FeedTabs>
 
       <Prompt to="/compose" aria-label="글쓰기">
         <UserAvatar src={me?.avatar} size={44} />
@@ -129,6 +188,14 @@ function Home() {
       </Prompt>
 
       {!feed && [0, 1, 2].map((i) => <Skeleton key={i} />)}
+
+      {feed && onlyFollowing && follows.followingOf(me.id).length === 0 && (
+        <EmptyFollowing>
+          아직 팔로우한 사람이 없어요.
+          <br />
+          <Link to="/search">검색에서 사람 찾기</Link>
+        </EmptyFollowing>
+      )}
 
       {items.map(({ key, post, repostedBy }) => (
         <PostCard

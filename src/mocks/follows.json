@@ -1,0 +1,14 @@
+[
+  { "from": "haneul", "to": "minji" },
+  { "from": "haneul", "to": "sora" },
+  { "from": "minji", "to": "haneul" },
+  { "from": "jiho", "to": "haneul" },
+  { "from": "minji", "to": "sora" },
+  { "from": "minji", "to": "pixelbear" },
+  { "from": "doyun", "to": "minji" },
+  { "from": "doyun", "to": "jiho" },
+  { "from": "sora", "to": "minji" },
+  { "from": "sora", "to": "pixelbear" },
+  { "from": "jiho", "to": "pixelbear" },
+  { "from": "pixelbear", "to": "minji" }
+]

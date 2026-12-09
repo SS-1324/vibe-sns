@@ -10,6 +10,7 @@ import Icon from '../components/Icon.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
 import PostCard from '../components/PostCard.jsx'
 import ProfileHeader from '../components/ProfileHeader.jsx'
+import { useFollows } from '../hooks/useFollows.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
@@ -127,6 +128,7 @@ function Profile() {
   const appliedName = useThemeStore((s) => s.appliedName)
   const appliedId = useThemeStore((s) => s.appliedId)
   const [menuOpen, setMenuOpen] = useState(false)
+  const follows = useFollows()
   const [result, setResult] = useState({ key: null, profile: null, posts: [], users: {} })
 
   useEffect(() => {
@@ -179,8 +181,9 @@ function Profile() {
           </ThemeLine>
         }
         stats={[
+          ['팔로잉', follows.followingOf(me.id).length, `/users/${me.id}/follows?tab=following`],
+          ['팔로워', follows.followersOf(me.id).length, `/users/${me.id}/follows?tab=followers`],
           ['글', posts.length],
-          ['리포스트', myReposts.length],
           ['웹사이트', sites.length],
         ]}
       />
