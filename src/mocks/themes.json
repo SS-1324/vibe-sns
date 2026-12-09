@@ -10,9 +10,21 @@
     "createdAt": "2026-10-01",
     "description": "기본보다 한층 부드러운 보랏빛. 처음 바꿔 보기 좋은 테마.",
     "design": {
-      "colors": { "background": "#F7F4FF", "surface": "#EEE8FF", "text": "#231C3D", "subText": "#6F6890", "border": "#E0D8FA", "point": "#8B6CFF", "onPoint": "#FFFFFF" },
-      "font": { "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" },
-      "background": { "image": null },
+      "colors": {
+        "background": "#F7F4FF",
+        "surface": "#EEE8FF",
+        "text": "#231C3D",
+        "subText": "#6F6890",
+        "border": "#E0D8FA",
+        "point": "#8B6CFF",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+      },
+      "background": {
+        "image": null
+      },
       "iconStyle": "line",
       "character": null
     }
@@ -28,11 +40,32 @@
     "createdAt": "2026-10-15",
     "description": "별이 뜬 밤하늘. 눈이 편한 어두운 테마.",
     "design": {
-      "colors": { "background": "#0F1226", "surface": "#1B2040", "text": "#EEF0FF", "subText": "#9AA0C8", "border": "#2A3060", "point": "#7AA2FF", "onPoint": "#0F1226" },
-      "font": { "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" },
-      "background": { "image": "/mock/bg/stars.svg" },
+      "colors": {
+        "background": "#0F1226",
+        "surface": "#1B2040",
+        "text": "#EEF0FF",
+        "subText": "#9AA0C8",
+        "border": "#2A3060",
+        "point": "#7AA2FF",
+        "onPoint": "#0F1226"
+      },
+      "font": {
+        "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+      },
+      "background": {
+        "image": "/mock/bg/stars.svg"
+      },
       "iconStyle": "filled",
-      "character": null
+      "character": null,
+      "composeButton": "/mock/theme-midnight/compose.svg",
+      "defaultAvatar": "/mock/theme-midnight/avatar.svg",
+      "navIcons": {
+        "home": "/mock/theme-midnight/nav-home.svg",
+        "theme": "/mock/theme-midnight/nav-theme.svg",
+        "create": "/mock/theme-midnight/nav-create.svg",
+        "site": "/mock/theme-midnight/nav-site.svg",
+        "profile": "/mock/theme-midnight/nav-profile.svg"
+      }
     }
   },
   {
@@ -46,11 +79,32 @@
     "createdAt": "2026-11-05",
     "description": "종이 노트 위 나뭇잎. 명조체로 차분하게.",
     "design": {
-      "colors": { "background": "#F6F3E8", "surface": "#ECE6D2", "text": "#2F3A2A", "subText": "#6B7360", "border": "#DCD4BA", "point": "#6A994E", "onPoint": "#FFFFFF" },
-      "font": { "family": "'AppleMyungjo', 'Batang', 'Noto Serif KR', serif" },
-      "background": { "image": "/mock/bg/leaves.svg" },
+      "colors": {
+        "background": "#F6F3E8",
+        "surface": "#ECE6D2",
+        "text": "#2F3A2A",
+        "subText": "#6B7360",
+        "border": "#DCD4BA",
+        "point": "#6A994E",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "'AppleMyungjo', 'Batang', 'Noto Serif KR', serif"
+      },
+      "background": {
+        "image": "/mock/bg/leaves.svg"
+      },
       "iconStyle": "line",
-      "character": null
+      "character": null,
+      "composeButton": "/mock/theme-forest-note/compose.svg",
+      "defaultAvatar": "/mock/theme-forest-note/avatar.svg",
+      "navIcons": {
+        "home": "/mock/theme-forest-note/nav-home.svg",
+        "theme": "/mock/theme-forest-note/nav-theme.svg",
+        "create": "/mock/theme-forest-note/nav-create.svg",
+        "site": "/mock/theme-forest-note/nav-site.svg",
+        "profile": "/mock/theme-forest-note/nav-profile.svg"
+      }
     }
   },
   {
@@ -64,11 +118,32 @@
     "createdAt": "2026-11-20",
     "description": "격자와 네온. 코딩하는 기분이 나는 테마.",
     "design": {
-      "colors": { "background": "#0B0F14", "surface": "#141B24", "text": "#E6FFFA", "subText": "#7FA9A1", "border": "#1F2C38", "point": "#00F5D4", "onPoint": "#0B0F14" },
-      "font": { "family": "'Consolas', 'D2Coding', 'Menlo', monospace" },
-      "background": { "image": "/mock/bg/grid.svg" },
+      "colors": {
+        "background": "#0B0F14",
+        "surface": "#141B24",
+        "text": "#E6FFFA",
+        "subText": "#7FA9A1",
+        "border": "#1F2C38",
+        "point": "#00F5D4",
+        "onPoint": "#0B0F14"
+      },
+      "font": {
+        "family": "'Consolas', 'D2Coding', 'Menlo', monospace"
+      },
+      "background": {
+        "image": "/mock/bg/grid.svg"
+      },
       "iconStyle": "rounded",
-      "character": null
+      "character": null,
+      "composeButton": "/mock/theme-neon-grid/compose.svg",
+      "defaultAvatar": "/mock/theme-neon-grid/avatar.svg",
+      "navIcons": {
+        "home": "/mock/theme-neon-grid/nav-home.svg",
+        "theme": "/mock/theme-neon-grid/nav-theme.svg",
+        "create": "/mock/theme-neon-grid/nav-create.svg",
+        "site": "/mock/theme-neon-grid/nav-site.svg",
+        "profile": "/mock/theme-neon-grid/nav-profile.svg"
+      }
     }
   },
   {
@@ -82,11 +157,32 @@
     "createdAt": "2026-11-28",
     "description": "분홍 땡땡이와 토끼 캐릭터. 빈 화면마다 토끼가 인사해요.",
     "design": {
-      "colors": { "background": "#FFF5F8", "surface": "#FFE6EE", "text": "#4A2333", "subText": "#A0707F", "border": "#FFD3E0", "point": "#FF6F91", "onPoint": "#FFFFFF" },
-      "font": { "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" },
-      "background": { "image": "/mock/bg/dots.svg" },
+      "colors": {
+        "background": "#FFF5F8",
+        "surface": "#FFE6EE",
+        "text": "#4A2333",
+        "subText": "#A0707F",
+        "border": "#FFD3E0",
+        "point": "#FF6F91",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+      },
+      "background": {
+        "image": "/mock/bg/dots.svg"
+      },
       "iconStyle": "rounded",
-      "character": "/mock/characters/bunny.svg"
+      "character": "/mock/characters/bunny.svg",
+      "composeButton": "/mock/theme-bunny-milk/compose.svg",
+      "defaultAvatar": "/mock/theme-bunny-milk/avatar.svg",
+      "navIcons": {
+        "home": "/mock/theme-bunny-milk/nav-home.svg",
+        "theme": "/mock/theme-bunny-milk/nav-theme.svg",
+        "create": "/mock/theme-bunny-milk/nav-create.svg",
+        "site": "/mock/theme-bunny-milk/nav-site.svg",
+        "profile": "/mock/theme-bunny-milk/nav-profile.svg"
+      }
     }
   },
   {
@@ -100,11 +196,32 @@
     "createdAt": "2026-11-25",
     "description": "따뜻한 커피색과 곰돌이 바리스타.",
     "design": {
-      "colors": { "background": "#FBF6F0", "surface": "#F1E6D8", "text": "#3B2A1E", "subText": "#8A715C", "border": "#E5D4BF", "point": "#B5733C", "onPoint": "#FFFFFF" },
-      "font": { "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" },
-      "background": { "image": null },
+      "colors": {
+        "background": "#FBF6F0",
+        "surface": "#F1E6D8",
+        "text": "#3B2A1E",
+        "subText": "#8A715C",
+        "border": "#E5D4BF",
+        "point": "#B5733C",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+      },
+      "background": {
+        "image": null
+      },
       "iconStyle": "filled",
-      "character": "/mock/characters/bear.svg"
+      "character": "/mock/characters/bear.svg",
+      "composeButton": "/mock/theme-bear-cafe/compose.svg",
+      "defaultAvatar": "/mock/theme-bear-cafe/avatar.svg",
+      "navIcons": {
+        "home": "/mock/theme-bear-cafe/nav-home.svg",
+        "theme": "/mock/theme-bear-cafe/nav-theme.svg",
+        "create": "/mock/theme-bear-cafe/nav-create.svg",
+        "site": "/mock/theme-bear-cafe/nav-site.svg",
+        "profile": "/mock/theme-bear-cafe/nav-profile.svg"
+      }
     }
   },
   {
@@ -118,11 +235,32 @@
     "createdAt": "2026-11-18",
     "description": "AI 친구 같은 로봇이 함께하는 파란 테마.",
     "design": {
-      "colors": { "background": "#F3F5FF", "surface": "#E4E8FF", "text": "#1A1E3D", "subText": "#666C9A", "border": "#D3D9FF", "point": "#3A0CA3", "onPoint": "#FFFFFF" },
-      "font": { "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" },
-      "background": { "image": null },
+      "colors": {
+        "background": "#F3F5FF",
+        "surface": "#E4E8FF",
+        "text": "#1A1E3D",
+        "subText": "#666C9A",
+        "border": "#D3D9FF",
+        "point": "#3A0CA3",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+      },
+      "background": {
+        "image": null
+      },
       "iconStyle": "rounded",
-      "character": "/mock/characters/robot.svg"
+      "character": "/mock/characters/robot.svg",
+      "composeButton": "/mock/theme-robot-friend/compose.svg",
+      "defaultAvatar": "/mock/theme-robot-friend/avatar.svg",
+      "navIcons": {
+        "home": "/mock/theme-robot-friend/nav-home.svg",
+        "theme": "/mock/theme-robot-friend/nav-theme.svg",
+        "create": "/mock/theme-robot-friend/nav-create.svg",
+        "site": "/mock/theme-robot-friend/nav-site.svg",
+        "profile": "/mock/theme-robot-friend/nav-profile.svg"
+      }
     }
   },
   {
@@ -136,9 +274,21 @@
     "createdAt": "2026-12-01",
     "description": "주황과 보라 사이, 노을 그라데이션 느낌.",
     "design": {
-      "colors": { "background": "#FFF4EC", "surface": "#FFE3D1", "text": "#3D1F2E", "subText": "#9A6A70", "border": "#FFD0B5", "point": "#F2545B", "onPoint": "#FFFFFF" },
-      "font": { "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" },
-      "background": { "image": null },
+      "colors": {
+        "background": "#FFF4EC",
+        "surface": "#FFE3D1",
+        "text": "#3D1F2E",
+        "subText": "#9A6A70",
+        "border": "#FFD0B5",
+        "point": "#F2545B",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+      },
+      "background": {
+        "image": null
+      },
       "iconStyle": "line",
       "character": null
     }
@@ -154,9 +304,21 @@
     "createdAt": "2026-12-02",
     "description": "연두색 돗자리와 꽃잎. 심사 대기 중.",
     "design": {
-      "colors": { "background": "#F7FFF2", "surface": "#E8F8DC", "text": "#24361A", "subText": "#6E8560", "border": "#D5EDC4", "point": "#5FB33B", "onPoint": "#FFFFFF" },
-      "font": { "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" },
-      "background": { "image": null },
+      "colors": {
+        "background": "#F7FFF2",
+        "surface": "#E8F8DC",
+        "text": "#24361A",
+        "subText": "#6E8560",
+        "border": "#D5EDC4",
+        "point": "#5FB33B",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+      },
+      "background": {
+        "image": null
+      },
       "iconStyle": "line",
       "character": null
     }
@@ -173,9 +335,21 @@
     "createdAt": "2026-11-10",
     "description": "깨진 화면 느낌의 실험 테마.",
     "design": {
-      "colors": { "background": "#1A1A1A", "surface": "#222222", "text": "#3A3A3A", "subText": "#333333", "border": "#2A2A2A", "point": "#FF00AA", "onPoint": "#FFFFFF" },
-      "font": { "family": "'Consolas', 'Menlo', monospace" },
-      "background": { "image": null },
+      "colors": {
+        "background": "#1A1A1A",
+        "surface": "#222222",
+        "text": "#3A3A3A",
+        "subText": "#333333",
+        "border": "#2A2A2A",
+        "point": "#FF00AA",
+        "onPoint": "#FFFFFF"
+      },
+      "font": {
+        "family": "'Consolas', 'Menlo', monospace"
+      },
+      "background": {
+        "image": null
+      },
       "iconStyle": "rounded",
       "character": null
     }

@@ -2,7 +2,7 @@ import styled from 'styled-components'
 import { sanitizeDesign } from '../themes/sanitizeDesign.js'
 import Icon from './Icon.jsx'
 
-// 테마 상세의 "바뀌는 요소" 목록: 색 · 폰트 · 배경 · 아이콘 · 캐릭터
+// 테마 상세의 "바뀌는 요소" 목록: 색 · 폰트 · 배경 · 아이콘 · 캐릭터 · 글쓰기 버튼 · 기본 프로필 · 메뉴 아이콘
 const List = styled.ul`
   list-style: none;
   margin: 0;
@@ -66,6 +66,14 @@ const CharacterImg = styled.img`
   height: 40px;
 `
 
+const ThemeImg = styled.img`
+  width: ${({ $size }) => $size}px;
+  height: ${({ $size }) => $size}px;
+  border-radius: ${({ $round }) => ($round ? '50%' : '0')};
+`
+
+const NAV_KEYS = ['home', 'theme', 'create', 'site', 'profile']
+
 const ICON_LABEL = { line: '얇은 선', filled: '채움', rounded: '둥근 굵은 선' }
 
 function ThemeChanges({ design }) {
@@ -108,6 +116,32 @@ function ThemeChanges({ design }) {
         <Label>캐릭터</Label>
         <Value>
           {d.character ? <CharacterImg src={d.character} alt="테마 캐릭터" /> : '없음'}
+        </Value>
+      </Row>
+      <Row>
+        <Label>글쓰기 버튼</Label>
+        <Value>
+          {d.composeButton ? <ThemeImg src={d.composeButton} alt="테마 글쓰기 버튼" $size={40} /> : '기본 모양'}
+        </Value>
+      </Row>
+      <Row>
+        <Label>기본 프로필</Label>
+        <Value>
+          {d.defaultAvatar ? (
+            <ThemeImg src={d.defaultAvatar} alt="테마 기본 프로필 이미지" $size={36} $round />
+          ) : (
+            '기본 모양'
+          )}
+        </Value>
+      </Row>
+      <Row>
+        <Label>메뉴 아이콘</Label>
+        <Value>
+          {d.navIcons
+            ? NAV_KEYS.filter((k) => d.navIcons[k]).map((k) => (
+                <ThemeImg key={k} src={d.navIcons[k]} alt="" $size={24} />
+              ))
+            : '기본 모양'}
         </Value>
       </Row>
     </List>

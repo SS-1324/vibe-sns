@@ -2,6 +2,7 @@ import styled, { ThemeProvider } from 'styled-components'
 import { buildTheme } from '../themes/defaultTheme.js'
 import { sanitizeDesign } from '../themes/sanitizeDesign.js'
 import Icon from './Icon.jsx'
+import NavIcon from './NavIcon.jsx'
 
 // 테마를 입힌 "작은 앱 화면". 이미지 파일 대신 테마 값으로 직접 그려서,
 // 카드 대표 이미지(compact)와 상세 미리보기(large) 모두에 쓴다.
@@ -67,13 +68,36 @@ const Author = styled.div`
   gap: 0.5em;
   font-size: 0.95em;
   font-weight: 700;
+`
 
-  &::before {
-    content: '';
-    width: 1.6em;
-    height: 1.6em;
-    border-radius: 50%;
-    background: ${({ theme }) => theme.colors.point};
+// 작성자 프로필 이미지: 테마 기본 프로필 이미지가 있으면 그것, 없으면 포인트색 동그라미
+const Face = styled.span`
+  flex-shrink: 0;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: ${({ theme }) =>
+    theme.defaultAvatar ? `center / cover url(${theme.defaultAvatar})` : theme.colors.point};
+`
+
+// 글쓰기(+) 버튼: 테마 이미지가 있으면 이미지, 없으면 포인트색 동그라미 + 아이콘
+const Fab = styled.span`
+  position: absolute;
+  right: 0.8em;
+  bottom: 4.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.4em;
+  height: 3.4em;
+  border-radius: 50%;
+  background: ${({ theme }) => (theme.composeButton ? 'transparent' : theme.colors.point)};
+  color: ${({ theme }) => theme.colors.onPoint};
+  filter: drop-shadow(0 0.3em 0.4em rgba(0, 0, 0, 0.2));
+
+  img {
+    width: 100%;
+    height: 100%;
   }
 `
 
@@ -125,7 +149,7 @@ const Tabs = styled.div`
 
 const Character = styled.img`
   position: absolute;
-  right: 0.6em;
+  left: 0.6em;
   bottom: 3.6em;
   width: 5.2em;
   height: 5.2em;
@@ -148,21 +172,32 @@ function ThemePreview({ design, size = 'compact' }) {
         <Feed>
           <Card>
             <Author>
+              <Face />
               하늘 <Sub>· 방금</Sub>
             </Author>
             <Text>오늘 그린 그림 올려요!</Text>
             <Photo />
           </Card>
           <Card>
-            <Author>민지</Author>
+            <Author>
+              <Face />
+              도윤
+            </Author>
             <Text>테마 바꾸니까 기분도 새로워요.</Text>
           </Card>
           <Button>게시</Button>
         </Feed>
         {theme.character && <Character src={theme.character} alt="" />}
+        <Fab>
+          {theme.composeButton ? (
+            <img src={theme.composeButton} alt="" />
+          ) : (
+            <Icon name="create" size={iconSize} />
+          )}
+        </Fab>
         <Tabs>
           {TAB_ICONS.map((name, i) => (
-            <Icon key={name} name={name} size={iconSize} active={i === 0} />
+            <NavIcon key={name} name={name} size={iconSize} active={i === 0} />
           ))}
         </Tabs>
       </Frame>
