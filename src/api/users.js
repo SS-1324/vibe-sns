@@ -7,3 +7,6 @@ export const getUser = (id) => respondOne(users, id)
 
 // 데모 로그인에 쓰는 계정
 export const getDemoUser = () => respond(users.find((u) => u.isDemo))
+
+// 프로필 주소: 나면 내 프로필(/profile), 다른 사람이면 /users/아이디
+export const toProfilePath = (userId, meId) => (userId === meId ? '/profile' : `/users/${userId}`)

@@ -14,6 +14,7 @@ import Sites from './pages/Sites.jsx'
 import SiteNew from './pages/SiteNew.jsx'
 import SiteEdit from './pages/SiteEdit.jsx'
 import Profile from './pages/Profile.jsx'
+import UserProfile from './pages/UserProfile.jsx'
 import Notifications from './pages/Notifications.jsx'
 import Premium from './pages/Premium.jsx'
 import Checkout from './pages/Checkout.jsx'
@@ -41,6 +42,7 @@ function App() {
             <Route path="/sites/new" element={<SiteNew />} />
             <Route path="/sites/:id/edit" element={<SiteEdit />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/users/:id" element={<UserProfile />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/premium" element={<Premium />} />
             <Route path="/premium/checkout" element={<Checkout />} />

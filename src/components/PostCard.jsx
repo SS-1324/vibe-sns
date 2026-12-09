@@ -1,5 +1,7 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
+import { toProfilePath } from '../api/users.js'
+import { useAuthStore } from '../store/useAuthStore.js'
 import Icon from './Icon.jsx'
 import LikeButton from './LikeButton.jsx'
 import PhotoGrid, { VideoThumb } from './PhotoGrid.jsx'
@@ -58,6 +60,17 @@ const Body = styled.div`
   min-width: 0;
 `
 
+// 이름·프로필 이미지 링크: 누르면 그 사람 프로필로 (카드 클릭 = 상세 이동으로 번지지 않게 막는다)
+const ProfileLink = styled(Link)`
+  display: flex;
+  min-width: 0;
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+`
+
 const Head = styled.div`
   display: flex;
   align-items: baseline;
@@ -95,7 +108,11 @@ const Mine = styled.span`
 
 function PostCard({ post, author, detail = false, isMine = false, repostedBy = null }) {
   const navigate = useNavigate()
+  const meId = useAuthStore((s) => s.user?.id)
   const open = () => navigate(`/posts/${post.id}`)
+  const stop = (e) => e.stopPropagation()
+  const authorPath = toProfilePath(post.authorId, meId)
+  const authorName = author?.name ?? post.authorId
 
   const clickable = !detail
   const handlers = clickable
@@ -104,7 +121,7 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
         onKeyDown: (e) => e.key === 'Enter' && open(),
         role: 'link',
         tabIndex: 0,
-        'aria-label': `${author?.name ?? post.authorId}님의 글 보기`,
+        'aria-label': `${authorName}님의 글 보기`,
       }
     : {}
 
@@ -113,13 +130,22 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
       {repostedBy && (
         <RepostLine>
           <Icon name="repost" size={16} />
-          <span>{repostedBy.name ?? repostedBy.id}님이 리포스트함</span>
+          <span>
+            <Link to={toProfilePath(repostedBy.id, meId)} onClick={stop} onKeyDown={stop}>
+              {repostedBy.name ?? repostedBy.id}
+            </Link>
+            님이 리포스트함
+          </span>
         </RepostLine>
       )}
-      <UserAvatar src={author?.avatar} size={44} />
+      <ProfileLink to={authorPath} onClick={stop} onKeyDown={stop} aria-label={`${authorName}님 프로필`}>
+        <UserAvatar src={author?.avatar} size={44} />
+      </ProfileLink>
       <Body>
         <Head>
-          <strong>{author?.name ?? post.authorId}</strong>
+          <ProfileLink to={authorPath} onClick={stop} onKeyDown={stop}>
+            <strong>{authorName}</strong>
+          </ProfileLink>
           <span>@{post.authorId}</span>
           <span>·</span>
           <span>

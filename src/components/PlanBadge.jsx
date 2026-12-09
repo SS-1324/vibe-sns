@@ -16,8 +16,10 @@ const Badge = styled.span`
   white-space: nowrap;
 `
 
-function PlanBadge() {
-  const plan = usePlanStore((s) => s.plan)
+// plan을 주면 그 값으로(다른 사람 프로필), 없으면 내 요금제로 표시한다
+function PlanBadge({ plan: planOf }) {
+  const myPlan = usePlanStore((s) => s.plan)
+  const plan = planOf ?? myPlan
   if (plan !== 'premium') return null
   return (
     <Badge aria-label="프리미엄 회원">

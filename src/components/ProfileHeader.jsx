@@ -5,11 +5,17 @@ import Icon from './Icon.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
 // 프로필 머리 부분 (내 프로필 · 다른 사람 프로필 공통).
-// 트위터의 헤더 이미지 자리에 "메인 웹"을 건다: 사이트 대표 이미지 + 제목 + 주소, 누르면 siteTo로 간다.
+// 트위터의 헤더 이미지 자리에 "메인 웹"을 건다: 사이트 대표 이미지 + 제목 + 주소.
+// 누르면 siteTo로 가거나(내 사이트 → 편집), onSiteClick을 부른다(다른 사람 사이트 → 미리보기).
 // 사이트가 없으면 emptyTo가 있을 때만 "내 웹 만들기" 배너를, 아니면 빈 배너를 보여 준다.
 const Banner = styled(Link)`
   position: relative;
   display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
   height: 160px;
   overflow: hidden;
   background: ${({ theme }) => theme.colors.surface};
@@ -154,10 +160,12 @@ const Stats = styled.ul`
   }
 `
 
-function MainSiteBanner({ site, siteTo, emptyTo }) {
+function MainSiteBanner({ site, siteTo, onSiteClick, emptyTo }) {
   if (site) {
+    // 링크 대신 버튼으로 쓸 때는 styled-components의 as로 태그만 바꾼다
+    const linkProps = onSiteClick ? { as: 'button', type: 'button', onClick: onSiteClick } : { to: siteTo }
     return (
-      <Banner to={siteTo} aria-label={`메인 웹 ${site.title || '제목 없는 사이트'} 열기`}>
+      <Banner {...linkProps} aria-label={`메인 웹 ${site.title || '제목 없는 사이트'} 열기`}>
         {site.coverImage && <img src={site.coverImage} alt="" />}
         <SiteText>
           <em>{site.published ? '메인 웹' : '메인 웹 · 작성 중'}</em>
@@ -179,10 +187,10 @@ function MainSiteBanner({ site, siteTo, emptyTo }) {
 }
 
 // user: { id, name, avatar }, badge: 이름 옆 배지, action: 오른쪽 위 버튼(⋯ 메뉴 등), extra: 소개 아래 한 줄
-function ProfileHeader({ user, bio, site, siteTo, emptyTo, badge, action, extra, stats }) {
+function ProfileHeader({ user, bio, site, siteTo, onSiteClick, emptyTo, badge, action, extra, stats }) {
   return (
     <>
-      <MainSiteBanner site={site} siteTo={siteTo} emptyTo={emptyTo} />
+      <MainSiteBanner site={site} siteTo={siteTo} onSiteClick={onSiteClick} emptyTo={emptyTo} />
       <Body>
         <Top>
           <Ring>

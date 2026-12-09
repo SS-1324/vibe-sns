@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getNotifications } from '../api/notifications.js'
-import { getUsers } from '../api/users.js'
+import { getUsers, toProfilePath } from '../api/users.js'
 import Icon from '../components/Icon.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
+import { useAuthStore } from '../store/useAuthStore.js'
 
 // S14 알림: 좋아요·팔로우·테마 판매·심사 알림. 누르면 관련 화면으로 간다.
 // 읽음 표시는 화면 상태만 바뀐다(저장하지 않음).
@@ -13,6 +14,7 @@ const TARGET_PATHS = {
   post: (id) => `/posts/${id}`,
   theme: (id) => `/themes/${id}`,
   creator: () => '/creator',
+  user: (id) => `/users/${id}`,
 }
 
 const TYPE_ICONS = {
@@ -53,6 +55,7 @@ const List = styled.ul`
 `
 
 const Item = styled.li`
+  position: relative;
   border-top: 1px solid ${({ theme }) => theme.colors.border};
 `
 
@@ -75,10 +78,17 @@ const Row = styled.button`
   }
 `
 
-const Avatar = styled.span`
-  position: relative;
+// 프로필 이미지는 알림 줄(버튼) 밖의 링크로 겹쳐 놓는다: 누르면 그 사람 프로필로 (버튼 안에 링크를 넣지 않기 위해)
+const Avatar = styled(Link)`
+  position: absolute;
+  top: 50%;
+  left: ${({ theme }) => theme.layout.space.md};
+  z-index: 1;
+  display: flex;
   width: 44px;
   height: 44px;
+  border-radius: 50%;
+  transform: translateY(-50%);
 
   img {
     width: 44px;
@@ -141,6 +151,7 @@ const Skeleton = styled.div`
 
 function Notifications() {
   const navigate = useNavigate()
+  const me = useAuthStore((s) => s.user)
   const [items, setItems] = useState(null)
   const [users, setUsers] = useState({})
   const [readIds, setReadIds] = useState([])
@@ -191,12 +202,7 @@ function Notifications() {
                 aria-label={`${n.message}${isUnread(n) ? ' (안 읽음)' : ''}`}
               >
                 {actor ? (
-                  <Avatar>
-                    <UserAvatar src={actor.avatar} size={44} />
-                    <i>
-                      <Icon name={TYPE_ICONS[n.type] ?? 'bell'} size={12} />
-                    </i>
-                  </Avatar>
+                  <span aria-hidden="true" />
                 ) : (
                   <Official>
                     <Icon name={TYPE_ICONS[n.type] ?? 'bell'} size={22} />
@@ -210,6 +216,14 @@ function Notifications() {
                 </Text>
                 <Dot $on={isUnread(n)} aria-hidden="true" />
               </Row>
+              {actor && (
+                <Avatar to={toProfilePath(actor.id, me.id)} aria-label={`${actor.name}님 프로필`}>
+                  <UserAvatar src={actor.avatar} size={44} />
+                  <i>
+                    <Icon name={TYPE_ICONS[n.type] ?? 'bell'} size={12} />
+                  </i>
+                </Avatar>
+              )}
             </Item>
           )
         })}
