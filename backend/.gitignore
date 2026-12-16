@@ -1,0 +1,13 @@
+# Gradle 빌드 결과
+.gradle/
+build/
+# 개발용 H2 DB 파일, 올린 이미지
+data/
+uploads/
+# 개인 설정 (DB 비밀번호·JWT 키 등 비밀값은 여기나 환경변수에만 둔다)
+src/main/resources/application-local.properties
+# IDE
+.idea/
+*.iml
+out/
+bin/

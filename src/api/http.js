@@ -1,0 +1,79 @@
+// 실제 서버 요청 한곳. 서버 응답 { success, data, error }를 해석해 성공이면 data를, 실패면 ApiError를 던진다.
+// 화면은 이 파일을 직접 부르지 않고 src/api/*.js 함수만 부른다.
+
+export const API_BASE = '/api/v1'
+const TIMEOUT_MS = 10000
+
+export class ApiError extends Error {
+  constructor(code, message, { status = 0, fieldErrors = {} } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.status = status
+    this.fieldErrors = fieldErrors
+  }
+}
+
+// 서버에 닿지 못했을 때(꺼짐 · 네트워크 끊김 · 시간 초과)
+export function networkError(error) {
+  return error?.name === 'TimeoutError' || error?.name === 'AbortError'
+    ? new ApiError('TIMEOUT', '응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.')
+    : new ApiError('NETWORK_ERROR', '서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.')
+}
+
+export async function parseResponse(response) {
+  // 본문이 없거나 JSON이 아닌 응답(프록시 오류 페이지 등)도 처리한다
+  const text = await response.text()
+  let body
+  try {
+    body = text ? JSON.parse(text) : null
+  } catch {
+    body = null
+  }
+
+  if (response.ok && body?.success !== false) return body?.data ?? null
+
+  // 백엔드가 꺼져 있으면 개발 서버(Vite) 프록시가 우리 형식이 아닌 5xx를 대신 돌려준다
+  if (!body?.error && [500, 502, 503, 504].includes(response.status)) throw networkError(null)
+
+  const error = body?.error ?? {}
+  throw new ApiError(error.code ?? 'UNKNOWN_ERROR', error.message ?? '요청을 처리하지 못했어요.', {
+    status: response.status,
+    fieldErrors: error.fieldErrors ?? {},
+  })
+}
+
+// 보안: 우리 API 경로("/auth/login" 모양)만 받는다. 외부 주소로 토큰이 새어 나가지 않게.
+function toUrl(path) {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
+    throw new Error(`API 경로는 "/"로 시작하는 내부 경로여야 해요: ${path}`)
+  }
+  return `${API_BASE}${path}`
+}
+
+export async function request(path, { method = 'GET', body, headers = {}, timeoutMs = TIMEOUT_MS } = {}) {
+  const requestHeaders = { Accept: 'application/json', ...headers }
+
+  // 파일 업로드(FormData)는 브라우저가 Content-Type을 정하게 둔다
+  let requestBody
+  if (body instanceof FormData) {
+    requestBody = body
+  } else if (body !== undefined) {
+    requestHeaders['Content-Type'] = 'application/json'
+    requestBody = JSON.stringify(body)
+  }
+
+  let response
+  try {
+    response = await fetch(toUrl(path), {
+      method,
+      headers: requestHeaders,
+      body: requestBody,
+      credentials: 'same-origin', // refresh token 쿠키는 같은 출처에만
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  } catch (error) {
+    throw networkError(error)
+  }
+  return parseResponse(response)
+}

@@ -1,0 +1,4 @@
+# 백엔드 Gradle 래퍼: 리눅스용 스크립트는 LF, 윈도우용은 CRLF, jar는 바이너리
+/backend/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

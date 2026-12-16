@@ -1,0 +1,54 @@
+package com.vibesns.common.security;
+
+import jakarta.servlet.DispatcherType;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+/**
+ * 토큰 방식 보안 설정.
+ * 기본은 "로그인 필요". 로그인 없이 써야 하는 주소만 아래 공개 목록에 한 줄씩 더한다
+ * (새 API를 깜빡하고 열어 두는 일을 막기 위해).
+ */
+@Configuration
+public class SecurityConfig {
+
+    private final AuthEntryPoint authEntryPoint;
+
+    public SecurityConfig(AuthEntryPoint authEntryPoint) {
+        this.authEntryPoint = authEntryPoint;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                // 토큰을 헤더로 보내므로 세션·폼 로그인용 기능은 끈다
+                .csrf(csrf -> csrf.disable())
+                .formLogin(form -> form.disable())
+                .httpBasic(basic -> basic.disable())
+                .logout(logout -> logout.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // 오류 응답 전달은 막지 않는다 (공개 주소의 400이 401로 바뀌지 않게)
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        // ── 공개 주소 ──
+                        .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
+                        // ── 나머지는 로그인 필요 ──
+                        .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(authEntryPoint)
+                        .accessDeniedHandler(authEntryPoint));
+        return http.build();
+    }
+
+    /** 비밀번호는 BCrypt 해시로만 저장·비교한다 */
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}
