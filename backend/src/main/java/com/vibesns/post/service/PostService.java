@@ -8,6 +8,7 @@ import com.vibesns.common.image.ImageKind;
 import com.vibesns.common.image.ImageStorage;
 import com.vibesns.member.dto.MemberResponse;
 import com.vibesns.member.mapper.MemberMapper;
+import com.vibesns.notification.service.NotificationService;
 import com.vibesns.member.mapper.MemberRow;
 import com.vibesns.post.dto.FeedResponse;
 import com.vibesns.post.dto.PostResponse;
@@ -45,9 +46,11 @@ public class PostService {
     private final MemberMapper memberMapper;
     private final ImageStorage imageStorage;
     private final PublicIds publicIds;
+    private final NotificationService notificationService;
 
     public PostService(PostMapper postMapper, MemberMapper memberMapper, ImageStorage imageStorage,
-                       PublicIds publicIds) {
+                       PublicIds publicIds, NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.postMapper = postMapper;
         this.memberMapper = memberMapper;
         this.imageStorage = imageStorage;
@@ -63,7 +66,7 @@ public class PostService {
         if (text.length() > MAX_TEXT) throw invalid("text", "글은 200자까지 쓸 수 있어요.");
         if (images.size() > MAX_IMAGES) throw invalid("images", "사진은 한 번에 10장까지 올릴 수 있어요.");
         if (text.isEmpty() && images.isEmpty() && quoteOf == null) throw invalid("text", "글이나 사진을 넣어 주세요.");
-        if (quoteOf != null) checkQuote(quoteOf);
+        Long quotedId = quoteOf == null ? null : checkQuote(quoteOf);
 
         // 모든 사진을 먼저 검사한 뒤에 저장한다 (중간에 실패해도 일부만 저장되지 않게)
         List<ImageCleaner.CleanImage> cleaned = new ArrayList<>();
@@ -73,6 +76,10 @@ public class PostService {
         postMapper.insertPost(memberId, text, quoteOf, holder);
         for (int i = 0; i < cleaned.size(); i++) {
             postMapper.insertImage(holder.getPostId(), imageStorage.save(cleaned.get(i), ImageKind.POST), i);
+        }
+        // 인용 알림: 인용된 글의 글쓴이에게, 새 인용 글을 가리킨다
+        if (quotedId != null) {
+            notificationService.notify(authorOf(quotedId), memberId, NotificationService.QUOTE, holder.getPostId());
         }
         return get(holder.getPostId(), memberId);
     }
@@ -135,10 +142,14 @@ public class PostService {
     public ToggleResponse like(Long memberId, String id, boolean on) {
         Long postId = publicIds.postId(id);
         get(postId, memberId); // 없는 글이면 404
+        Long author = authorOf(postId);
         if (on) {
-            insertOnce(() -> postMapper.existsLike(postId, memberId), () -> postMapper.insertLike(postId, memberId));
+            if (insertOnce(() -> postMapper.existsLike(postId, memberId), () -> postMapper.insertLike(postId, memberId))) {
+                notificationService.notify(author, memberId, NotificationService.LIKE, postId);
+            }
         } else {
             postMapper.deleteLike(postId, memberId);
+            notificationService.withdraw(author, memberId, NotificationService.LIKE, postId);
         }
         PostResponse post = get(postId, memberId);
         return new ToggleResponse(post.likes(), post.likedByMe());
@@ -148,23 +159,35 @@ public class PostService {
     public ToggleResponse repost(Long memberId, String id, boolean on) {
         Long postId = publicIds.postId(id);
         get(postId, memberId);
+        Long author = authorOf(postId);
         if (on) {
-            insertOnce(() -> postMapper.existsRepost(postId, memberId), () -> postMapper.insertRepost(postId, memberId));
+            if (insertOnce(() -> postMapper.existsRepost(postId, memberId), () -> postMapper.insertRepost(postId, memberId))) {
+                notificationService.notify(author, memberId, NotificationService.REPOST, postId);
+            }
         } else {
             postMapper.deleteRepost(postId, memberId);
+            notificationService.withdraw(author, memberId, NotificationService.REPOST, postId);
         }
         PostResponse post = get(postId, memberId);
         return new ToggleResponse(post.reposts(), post.repostedByMe());
     }
 
     // 이미 눌렀으면 아무것도 하지 않는다. 동시에 두 번 눌러도 기본 키(글, 회원)가 두 번째를 막는다.
-    private static void insertOnce(java.util.function.BooleanSupplier exists, Runnable insert) {
-        if (exists.getAsBoolean()) return;
+    // 이번에 새로 저장했으면 true (알림은 이때만 만든다)
+    private static boolean insertOnce(java.util.function.BooleanSupplier exists, Runnable insert) {
+        if (exists.getAsBoolean()) return false;
         try {
             insert.run();
+            return true;
         } catch (DuplicateKeyException e) {
-            // 이미 저장됨 — 한 번만 센다
+            return false; // 이미 저장됨 — 한 번만 센다
         }
+    }
+
+    // 글쓴이 회원 번호 (없는 글이면 null)
+    private Long authorOf(Long postId) {
+        List<PostRow> rows = postMapper.findByIds(List.of(postId), null);
+        return rows.isEmpty() ? null : rows.get(0).getMemberId();
     }
 
     private List<PostResponse> load(List<Long> ids, Long viewerId) {
@@ -191,10 +214,12 @@ public class PostService {
     }
 
     // 인용할 글은 서버에 있어야 한다 (p-번호 또는 예시 글 이름표)
-    private void checkQuote(String quoteOf) {
+    // 인용할 글이 있는지 보고 그 글 번호를 돌려준다
+    private Long checkQuote(String quoteOf) {
         try {
             Long id = publicIds.postId(quoteOf);
             if (load(List.of(id), null).isEmpty()) throw new ApiException(ErrorCode.NOT_FOUND);
+            return id;
         } catch (ApiException e) {
             throw invalid("quoteOf", "인용할 글을 찾을 수 없어요.");
         }

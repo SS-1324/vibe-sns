@@ -152,3 +152,24 @@
 
 - 자기 자신: `SELF_FOLLOW`(400, `fieldErrors.userId`). 없거나 탈퇴한 회원: 404
 - 탈퇴하면 그 회원이 하거나 받은 팔로우를 모두 지운다
+
+## 알림 (T45)
+
+모두 로그인 필요. 내가 받은 알림만 보인다.
+
+| 방식 | 주소 | 설명 |
+|---|---|---|
+| GET | `/notifications` | 최근 50개, 최신순. 꺼 둔 종류와 탈퇴한 회원이 만든 알림은 빠진다 |
+| GET | `/notifications/unread-count` | `{ count }` (꺼 둔 종류 제외). 화면은 30초마다 부른다 |
+| POST | `/notifications/read-all` | 모두 읽음 → `{ count: 0 }` |
+| GET | `/notifications/settings` | `{ muted: ["like", …] }` 꺼 둔 종류 |
+| PUT | `/notifications/settings` | 본문 `{ muted: [...] }`로 통째로 바꾼다. 알 수 없는 종류가 있으면 `INVALID_INPUT`(`fieldErrors.muted`) |
+
+**알림 모양**
+```json
+{ "id": "n-3", "type": "like", "actorId": "m-7", "target": { "type": "post", "id": "p-12" },
+  "createdAt": "2026-12-16T17:20:00+09:00", "read": false }
+```
+- `type`: `like` · `repost` · `quote` · `follow`. 끌 수 있는 종류에는 데모용 `theme_sale` · `theme_review`도 있다
+- `target`: 좋아요 · 리포스트는 그 글, 인용은 새로 쓴 인용 글, 팔로우는 `{ "type": "user", "id": 보낸 사람 }`
+- 만들어지는 때: 다른 사람이 내 글에 좋아요 · 리포스트 · 인용하거나 나를 팔로우할 때 (자기 자신은 제외, 같은 일을 두 번 해도 하나). 취소하면 지운다

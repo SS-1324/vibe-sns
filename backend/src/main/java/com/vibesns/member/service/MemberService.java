@@ -7,6 +7,7 @@ import com.vibesns.common.image.ImageCleaner;
 import com.vibesns.common.image.ImageKind;
 import com.vibesns.common.image.ImageStorage;
 import com.vibesns.follow.mapper.FollowMapper;
+import com.vibesns.notification.service.NotificationService;
 import com.vibesns.member.dto.MemberResponse;
 import com.vibesns.member.dto.PasswordChangeRequest;
 import com.vibesns.member.dto.ProfileUpdateRequest;
@@ -32,9 +33,12 @@ public class MemberService {
     private final ImageStorage imageStorage;
     private final PublicIds publicIds;
     private final FollowMapper followMapper;
+    private final NotificationService notificationService;
 
     public MemberService(MemberMapper memberMapper, PasswordEncoder passwordEncoder, AuthService authService, PublicIds publicIds,
-                         ImageStorage imageStorage, FollowMapper followMapper) {
+                         ImageStorage imageStorage, FollowMapper followMapper,
+                         NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.followMapper = followMapper;
         this.memberMapper = memberMapper;
         this.passwordEncoder = passwordEncoder;
@@ -157,6 +161,7 @@ public class MemberService {
         }
         memberMapper.withdraw(memberId);
         followMapper.deleteAllOf(memberId);
+        notificationService.forget(memberId);
         imageStorage.deleteLater(member.getAvatarUrl());
         authService.logoutEverywhere(memberId);
     }

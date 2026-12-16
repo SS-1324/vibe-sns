@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { getNotifications } from '../api/notifications.js'
+import { getMutedTypes, getNotifications, markAllRead } from '../api/notifications.js'
 import { getUsers, toProfilePath } from '../api/users.js'
 import FollowButton from '../components/FollowButton.jsx'
 import Icon from '../components/Icon.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { useSettingsStore } from '../store/useSettingsStore.js'
 
 // S14 알림: 좋아요·팔로우·테마 판매·심사 알림. 누르면 관련 화면으로 간다.
 // 읽음 표시는 화면 상태만 바뀐다(저장하지 않음).
@@ -21,6 +20,8 @@ const TARGET_PATHS = {
 
 const TYPE_ICONS = {
   like: 'heart',
+  repost: 'repost',
+  quote: 'share',
   follow: 'profile',
   theme_sale: 'theme',
   theme_review: 'shield',
@@ -178,20 +179,30 @@ const Skeleton = styled.div`
 function Notifications() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
-  const [all, setAll] = useState(null)
-  // 알림 설정에서 꺼 둔 종류는 목록에서 뺀다
-  const mutedTypes = useSettingsStore((s) => s.mutedTypes)
-  const items = all ? all.filter((n) => !mutedTypes.includes(n.type)) : null
+  // 알림 설정에서 꺼 둔 종류는 api가 빼고 준다
+  const [items, setItems] = useState(null)
+  const [mutedTypes, setMutedTypes] = useState([])
   const [users, setUsers] = useState({})
   const [readIds, setReadIds] = useState([])
+  const [error, setError] = useState('')
 
+  // 열면 모두 읽음으로 바꾼다. 이번에 새로 온 알림은 화면을 떠날 때까지 점으로 표시해 둔다.
   useEffect(() => {
     let ignore = false
-    Promise.all([getNotifications(), getUsers()]).then(([list, people]) => {
-      if (ignore) return
-      setAll(list)
-      setUsers(Object.fromEntries(people.map((u) => [u.id, u])))
-    })
+    Promise.all([getNotifications(), getUsers(), getMutedTypes()])
+      .then(([list, people, muted]) => {
+        if (ignore) return
+        setItems(list)
+        setMutedTypes(muted)
+        setUsers(Object.fromEntries(people.map((u) => [u.id, u])))
+        if (list.some((n) => !n.read)) markAllRead().catch(() => {})
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setItems([])
+          setError(err.message)
+        }
+      })
     return () => {
       ignore = true
     }
@@ -216,6 +227,10 @@ function Notifications() {
       </Head>
 
       {!items && [0, 1, 2].map((i) => <Skeleton key={i} />)}
+
+      {error && <MutedNote role="alert">{error} 잠시 뒤 다시 열어 주세요.</MutedNote>}
+
+      {items && !error && items.length === 0 && <MutedNote>아직 알림이 없어요.</MutedNote>}
 
       {mutedTypes.length > 0 && (
         <MutedNote>

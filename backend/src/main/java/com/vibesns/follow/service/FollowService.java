@@ -9,6 +9,7 @@ import com.vibesns.follow.mapper.FollowMapper;
 import com.vibesns.member.dto.MemberResponse;
 import com.vibesns.member.mapper.MemberMapper;
 import com.vibesns.member.mapper.MemberRow;
+import com.vibesns.notification.service.NotificationService;
 import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
@@ -25,8 +26,11 @@ public class FollowService {
     private final FollowMapper followMapper;
     private final MemberMapper memberMapper;
     private final PublicIds publicIds;
+    private final NotificationService notificationService;
 
-    public FollowService(FollowMapper followMapper, MemberMapper memberMapper, PublicIds publicIds) {
+    public FollowService(FollowMapper followMapper, MemberMapper memberMapper, PublicIds publicIds,
+                         NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.followMapper = followMapper;
         this.memberMapper = memberMapper;
         this.publicIds = publicIds;
@@ -49,12 +53,14 @@ public class FollowService {
             if (!followMapper.exists(memberId, target)) {
                 try {
                     followMapper.insert(memberId, target);
+                    notificationService.notify(target, memberId, NotificationService.FOLLOW, null);
                 } catch (DuplicateKeyException e) {
                     // 동시에 두 번 눌러도 기본 키가 막는다 — 한 번만 센다
                 }
             }
         } else {
             followMapper.delete(memberId, target);
+            notificationService.withdraw(target, memberId, NotificationService.FOLLOW, null);
         }
         return new FollowResponse(on, followMapper.countFollowers(target));
     }

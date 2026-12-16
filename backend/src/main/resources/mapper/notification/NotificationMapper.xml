@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibesns.notification.mapper.NotificationMapper">
+
+    <insert id="insert">
+        INSERT INTO notifications (recipient_id, actor_id, type, post_id)
+        VALUES (#{recipientId}, #{actorId}, #{type}, #{postId})
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM notifications
+        WHERE recipient_id = #{recipientId} AND actor_id = #{actorId} AND type = #{type}
+        <choose>
+            <when test="postId != null">AND post_id = #{postId}</when>
+            <otherwise>AND post_id IS NULL</otherwise>
+        </choose>
+    </delete>
+
+    <sql id="visibleFor">
+        FROM notifications n
+        JOIN members a ON a.member_id = n.actor_id AND a.status IN ('ACTIVE', 'EXAMPLE')
+        LEFT JOIN posts p ON p.post_id = n.post_id
+        WHERE n.recipient_id = #{recipientId}
+          AND n.type NOT IN (SELECT type FROM notification_mutes WHERE member_id = #{recipientId})
+    </sql>
+
+    <select id="findFor" resultType="com.vibesns.notification.mapper.NotificationRow">
+        SELECT n.notification_id, n.type, n.actor_id, a.example_key AS actor_key, n.post_id,
+               p.example_key AS post_key, n.created_at, n.read_at
+        <include refid="visibleFor"/>
+        ORDER BY n.created_at DESC, n.notification_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*)
+        <include refid="visibleFor"/>
+          AND n.read_at IS NULL
+    </select>
+
+    <update id="readAll">
+        UPDATE notifications SET read_at = CURRENT_TIMESTAMP(6)
+        WHERE recipient_id = #{recipientId} AND read_at IS NULL
+    </update>
+
+    <select id="findMuted" resultType="string">
+        SELECT type FROM notification_mutes WHERE member_id = #{memberId} ORDER BY type
+    </select>
+
+    <delete id="deleteMuted">
+        DELETE FROM notification_mutes WHERE member_id = #{memberId}
+    </delete>
+
+    <insert id="insertMuted">
+        INSERT INTO notification_mutes (member_id, type) VALUES (#{memberId}, #{type})
+    </insert>
+
+    <delete id="deleteAllOf">
+        DELETE FROM notifications WHERE recipient_id = #{memberId} OR actor_id = #{memberId}
+    </delete>
+</mapper>

@@ -11,9 +11,11 @@ export const FONT_SCALES = [
   { id: 'xl', label: '아주 크게', scale: 1.25 },
 ]
 
-// 알림 종류 (notifications.json의 type과 같다)
+// 알림 종류 (알림의 type과 같다). 테마 판매 · 심사는 데모 둘러보기의 예시 알림에만 있다.
 export const NOTIFICATION_TYPES = [
   { id: 'like', label: '좋아요', desc: '내 글에 누가 좋아요를 눌렀을 때' },
+  { id: 'repost', label: '리포스트', desc: '누가 내 글을 리포스트했을 때' },
+  { id: 'quote', label: '인용', desc: '누가 내 글을 인용해서 글을 썼을 때' },
   { id: 'follow', label: '새 팔로워', desc: '누가 나를 팔로우했을 때' },
   { id: 'theme_sale', label: '테마 판매', desc: '내 테마가 팔렸을 때' },
   { id: 'theme_review', label: '테마 심사', desc: '올린 테마의 심사 결과' },
@@ -21,19 +23,13 @@ export const NOTIFICATION_TYPES = [
 
 export const useSettingsStore = create(
   persist(
-    (set, get) => ({
+    (set) => ({
       fontSize: 'md',
       reduceMotion: false,
-      mutedTypes: [], // 꺼 둔 알림 종류
+      mutedTypes: [], // 꺼 둔 알림 종류 (데모 둘러보기만. 서버 로그인은 서버에 저장)
 
       setFontSize: (fontSize) => set({ fontSize }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
-      toggleType: (type) =>
-        set({
-          mutedTypes: get().mutedTypes.includes(type)
-            ? get().mutedTypes.filter((t) => t !== type)
-            : [...get().mutedTypes, type],
-        }),
     }),
     { name: 'vibe-sns:settings' },
   ),

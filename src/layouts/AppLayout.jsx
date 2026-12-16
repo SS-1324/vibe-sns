@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 import Icon from '../components/Icon.jsx'
 import NavIcon from '../components/NavIcon.jsx'
+import { useUnreadNotifications } from '../hooks/useUnreadNotifications.js'
 import { SIDE_ITEMS, TAB_ITEMS } from './navItems.js'
 
 const wide = (styles) => css`
@@ -113,7 +114,32 @@ const TopActions = styled.div`
   `)}
 `
 
+// 안 읽은 알림 수 (99개가 넘으면 99+)
+const Badge = styled.span`
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: ${({ theme }) => theme.colors.point};
+  color: ${({ theme }) => theme.colors.background};
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+
+  ${({ $corner }) =>
+    $corner &&
+    css`
+      position: absolute;
+      top: 2px;
+      right: 0;
+    `}
+`
+
+const badgeText = (count) => (count > 99 ? '99+' : String(count))
+
 const BellLink = styled(NavLink)`
+  position: relative;
   display: flex;
   padding: ${({ theme }) => theme.layout.space.sm};
   border-radius: ${({ theme }) => theme.layout.radius.full};
@@ -167,16 +193,25 @@ const TabLink = styled(NavLink)`
 `
 
 function AppLayout() {
+  const unread = useUnreadNotifications()
+  const bellLabel = unread > 0 ? `알림, 안 읽은 알림 ${unread}개` : '알림'
+
   return (
     <Shell>
       <SideNav aria-label="주 메뉴">
         <Logo to="/">vibe-sns</Logo>
         {SIDE_ITEMS.map((item) => (
-          <SideLink key={item.to} to={item.to} end={item.end}>
+          <SideLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            aria-label={item.to === '/notifications' ? bellLabel : undefined}
+          >
             {({ isActive }) => (
               <>
                 <NavIcon name={item.icon} active={isActive} />
                 {item.label}
+                {item.to === '/notifications' && unread > 0 && <Badge aria-hidden="true">{badgeText(unread)}</Badge>}
               </>
             )}
           </SideLink>
@@ -190,8 +225,17 @@ function AppLayout() {
             <BellLink to="/themes" aria-label="테마">
               {({ isActive }) => <NavIcon name="theme" active={isActive} />}
             </BellLink>
-            <BellLink to="/notifications" aria-label="알림">
-              {({ isActive }) => <Icon name="bell" active={isActive} />}
+            <BellLink to="/notifications" aria-label={bellLabel}>
+              {({ isActive }) => (
+                <>
+                  <Icon name="bell" active={isActive} />
+                  {unread > 0 && (
+                    <Badge $corner aria-hidden="true">
+                      {badgeText(unread)}
+                    </Badge>
+                  )}
+                </>
+              )}
             </BellLink>
           </TopActions>
         </TopBar>
