@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import styled, { css } from 'styled-components'
-import { getConversation } from '../api/messages.js'
-import { getPosts } from '../api/posts.js'
-import { getUsers } from '../api/users.js'
+import {
+  CHAT_POLL_MS,
+  dmOptions,
+  getChat,
+  getNewMessages,
+  getOlderMessages,
+  markChatRead,
+  sendMessage,
+} from '../api/messages.js'
+import { getPost } from '../api/posts.js'
+import { getUser, getUsers } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
 import Icon from '../components/Icon.jsx'
 import SharedPostCard from '../components/SharedPostCard.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { mergeConversation, useMessageStore } from '../store/useMessageStore.js'
 
 // S21 대화방: 말풍선(내 것은 오른쪽), 글 보내기, 가짜 사진 보내기.
 // 사진은 실제 파일을 올리지 않고 예시 이미지를 보낸다 (글쓰기와 같은 방식).
@@ -45,6 +52,27 @@ const List = styled.ol`
   margin: 0;
   padding: ${({ theme }) => theme.layout.space.md};
   list-style: none;
+`
+
+const More = styled.li`
+  text-align: center;
+
+  button {
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: ${({ theme }) => theme.layout.radius.full};
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.text};
+    padding: ${({ theme }) => theme.layout.space.xs} ${({ theme }) => theme.layout.space.md};
+    font-size: ${({ theme }) => theme.layout.fontSize.sm};
+    cursor: pointer;
+  }
+`
+
+const SendError = styled.p`
+  margin: 0;
+  padding: ${({ theme }) => theme.layout.space.xs} ${({ theme }) => theme.layout.space.md};
+  color: #d64545;
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
 `
 
 const Day = styled.li`
@@ -153,38 +181,91 @@ const dayFmt = new Intl.DateTimeFormat('ko-KR', {
   weekday: 'short',
 })
 
+// 새로 받은 메시지를 붙인다 (같은 메시지가 두 번 들어오지 않게)
+const appendNew = (list, incoming) => {
+  const seen = new Set(list.map((m) => m.id))
+  const fresh = incoming.filter((m) => !seen.has(m.id))
+  return fresh.length ? [...list, ...fresh] : list
+}
+
 function Chat() {
   const { userId } = useParams()
   const me = useAuthStore((s) => s.user)
-  const sent = useMessageStore((s) => s.sent)
-  const read = useMessageStore((s) => s.read)
-  const send = useMessageStore((s) => s.send)
-  const markRead = useMessageStore((s) => s.markRead)
   const [result, setResult] = useState({ key: null })
+  const [messages, setMessages] = useState([])
+  const [hasMore, setHasMore] = useState(false)
+  const [posts, setPosts] = useState({})
   const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
   const endRef = useRef(null)
+  const lastIdRef = useRef(null)
+  const { polls } = dmOptions()
 
+  // 대화방을 열면: 상대 · 사람 목록 · 최근 메시지를 불러오고 읽음 처리
   useEffect(() => {
     let ignore = false
-    Promise.all([getConversation(userId), getUsers(), getPosts()]).then(([conv, users, posts]) => {
-      if (ignore) return
-      setResult({
-        key: userId,
-        conv,
-        users: Object.fromEntries(users.map((u) => [u.id, u])),
-        posts: Object.fromEntries(posts.map((p) => [p.id, p])),
+    Promise.all([getUser(userId), getUsers(), getChat(userId)])
+      .then(([partner, users, chat]) => {
+        if (ignore) return
+        setResult({ key: userId, partner, users: Object.fromEntries(users.map((u) => [u.id, u])) })
+        setMessages(chat.messages)
+        setHasMore(chat.hasMore)
+        markChatRead(userId).catch(() => {})
       })
-    })
-    markRead(userId)
+      .catch(() => {
+        if (!ignore) setResult({ key: userId, partner: null, users: {}, failed: true })
+      })
     return () => {
       ignore = true
     }
-  }, [userId, markRead])
+  }, [userId])
 
   const ready = result.key === userId
-  const partner = ready ? result.users[userId] : null
-  const messages = ready ? mergeConversation(result.conv, sent, read).messages : []
-  const postOf = (id) => result.posts?.[id]
+  const partner = ready ? result.partner : null
+  // 새 메시지 확인은 "지금 보이는 마지막 메시지" 뒤부터
+  useEffect(() => {
+    lastIdRef.current = messages.at(-1)?.id ?? null
+  }, [messages])
+
+  // 서버 로그인: 대화방이 보이는 동안 몇 초마다 새 메시지를 확인한다 (다른 탭을 보면 멈춘다)
+  useEffect(() => {
+    if (!ready || !partner || !polls) return
+    let stopped = false
+    const check = async () => {
+      if (document.hidden) return
+      try {
+        const incoming = await getNewMessages(userId, lastIdRef.current)
+        if (stopped || incoming.length === 0) return
+        setMessages((list) => appendNew(list, incoming))
+        if (incoming.some((m) => m.sender !== me.id)) markChatRead(userId).catch(() => {})
+      } catch {
+        // 잠깐 서버에 닿지 않으면 다음 확인 때 다시
+      }
+    }
+    const timer = setInterval(check, CHAT_POLL_MS)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [ready, partner, polls, userId, me.id])
+
+  // 공유된 글 카드: 아직 모르는 글만 불러온다
+  const postIds = messages.filter((m) => m.kind === 'post').map((m) => m.content)
+  const missing = postIds.filter((id) => !(id in posts)).join(',')
+  useEffect(() => {
+    if (!missing) return
+    let ignore = false
+    const ids = missing.split(',')
+    Promise.all(ids.map((id) => getPost(id))).then((found) => {
+      if (!ignore) setPosts((map) => ({ ...map, ...Object.fromEntries(ids.map((id, i) => [id, found[i]])) }))
+    })
+    return () => {
+      ignore = true
+    }
+  }, [missing])
 
   // 새 메시지가 생기면 맨 아래로
   useEffect(() => {
@@ -195,20 +276,45 @@ function Chat() {
     return (
       <>
         <BackBar title="DM" fallback="/messages" />
-        <p style={{ padding: 16 }}>대화 상대를 찾을 수 없어요.</p>
+        <p style={{ padding: 16 }}>
+          {result.failed ? '대화를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : '대화 상대를 찾을 수 없어요.'}
+        </p>
       </>
     )
   }
 
-  const submit = (e) => {
+  const deliver = async (kind, content) => {
+    if (sending) return false
+    setSending(true)
+    setError('')
+    try {
+      const message = await sendMessage(userId, kind, content)
+      setMessages((list) => appendNew(list, [message]))
+      return true
+    } catch (err) {
+      setError(err.fieldErrors ? Object.values(err.fieldErrors)[0] : err.message)
+      return false
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const submit = async (e) => {
     e.preventDefault()
     const value = text.trim()
     if (!value) return
-    send(userId, me.id, 'text', value)
-    setText('')
+    if (await deliver('text', value)) setText('')
   }
 
-  const sendPhoto = () => send(userId, me.id, 'photo', SAMPLE_PHOTOS[messages.length % SAMPLE_PHOTOS.length])
+  const sendPhoto = () => deliver('photo', SAMPLE_PHOTOS[messages.length % SAMPLE_PHOTOS.length])
+
+  const loadOlder = async () => {
+    const older = await getOlderMessages(userId, messages[0].id)
+    setMessages((list) => [...older.messages, ...list])
+    setHasMore(older.hasMore)
+  }
+
+  const authorOf = (post) => (post.authorId === me.id ? me : (post.author ?? result.users[post.authorId]))
 
   const dayOf = (m) => (m ? dayFmt.format(new Date(m.time)) : null)
   return (
@@ -239,23 +345,25 @@ function Chat() {
       </h1>
 
       <List aria-label="메시지">
+        {hasMore && (
+          <More>
+            <button type="button" onClick={loadOlder}>
+              이전 메시지 보기
+            </button>
+          </More>
+        )}
         {ready && messages.length === 0 && <Day>{partner.name}님에게 첫 메시지를 보내 보세요.</Day>}
         {messages.map((m, i) => {
           const mine = m.sender === me.id
           const day = dayOf(m)
           const showDay = day !== dayOf(messages[i - 1]) // 날짜가 바뀌는 곳에 구분선
-          const post = m.kind === 'post' ? postOf(m.content) : null
+          const post = m.kind === 'post' ? posts[m.content] : null
           return [
             showDay && <Day key={`d-${m.id}`}>{day}</Day>,
             <Line key={m.id} $mine={mine}>
               {m.kind === 'text' && <Bubble $mine={mine}>{m.content}</Bubble>}
               {m.kind === 'photo' && <Photo src={m.content} alt="보낸 사진" />}
-              {m.kind === 'post' && (
-                <SharedPostCard
-                  post={post}
-                  author={post && (post.authorId === me.id ? me : result.users[post.authorId])}
-                />
-              )}
+              {m.kind === 'post' && <SharedPostCard post={post} author={post && authorOf(post)} />}
               <time dateTime={m.time}>{clock.format(new Date(m.time))}</time>
             </Line>,
           ]
@@ -263,8 +371,9 @@ function Chat() {
         <li ref={endRef} aria-hidden="true" />
       </List>
 
+      {error && <SendError role="alert">{error}</SendError>}
       <Composer onSubmit={submit}>
-        <IconBtn type="button" aria-label="사진 보내기 (예시 이미지)" onClick={sendPhoto} disabled={!ready}>
+        <IconBtn type="button" aria-label="사진 보내기 (예시 이미지)" onClick={sendPhoto} disabled={!ready || sending}>
           <Icon name="image" size={22} />
         </IconBtn>
         <input
@@ -274,7 +383,7 @@ function Chat() {
           maxLength={MAX_LENGTH}
           onChange={(e) => setText(e.target.value)}
         />
-        <IconBtn type="submit" $primary aria-label="보내기" disabled={!ready || !text.trim()}>
+        <IconBtn type="submit" $primary aria-label="보내기" disabled={!ready || sending || !text.trim()}>
           <Icon name="dm" size={20} />
         </IconBtn>
       </Composer>

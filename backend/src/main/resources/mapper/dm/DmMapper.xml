@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibesns.dm.mapper.DmMapper">
+
+    <select id="findConversation" resultType="long">
+        SELECT conversation_id FROM dm_conversations WHERE member_a = #{a} AND member_b = #{b}
+    </select>
+
+    <insert id="insertConversation">
+        INSERT INTO dm_conversations (member_a, member_b) VALUES (#{a}, #{b})
+    </insert>
+
+    <select id="findConversations" resultType="com.vibesns.dm.mapper.ConversationRow">
+        SELECT c.conversation_id,
+               p.member_id AS partner_id,
+               p.example_key AS partner_key,
+               (SELECT COUNT(*) FROM dm_messages x
+                 WHERE x.conversation_id = c.conversation_id AND x.sender_id &lt;&gt; #{memberId}
+                   AND x.message_id &gt; CASE WHEN c.member_a = #{memberId} THEN c.read_a ELSE c.read_b END) AS unread,
+               (SELECT MAX(y.message_id) FROM dm_messages y WHERE y.conversation_id = c.conversation_id) AS last_message_id
+        FROM dm_conversations c
+        JOIN members p ON p.member_id = CASE WHEN c.member_a = #{memberId} THEN c.member_b ELSE c.member_a END
+                      AND p.status IN ('ACTIVE', 'EXAMPLE')
+        WHERE (c.member_a = #{memberId} OR c.member_b = #{memberId})
+          AND EXISTS (SELECT 1 FROM dm_messages z WHERE z.conversation_id = c.conversation_id)
+        ORDER BY last_message_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <sql id="messageColumns">
+        SELECT d.message_id, d.conversation_id, d.sender_id, s.example_key AS sender_key, d.kind, d.content,
+               d.post_id, p.example_key AS post_key, d.created_at
+        FROM dm_messages d
+        JOIN members s ON s.member_id = d.sender_id
+        LEFT JOIN posts p ON p.post_id = d.post_id
+    </sql>
+
+    <select id="findMessages" resultType="com.vibesns.dm.mapper.MessageRow">
+        SELECT * FROM (
+            <include refid="messageColumns"/>
+            WHERE d.conversation_id = #{conversationId}
+            <if test="afterId != null">AND d.message_id &gt; #{afterId}</if>
+            <if test="beforeId != null">AND d.message_id &lt; #{beforeId}</if>
+            ORDER BY d.message_id DESC
+            LIMIT #{limit}
+        ) recent
+        ORDER BY message_id
+    </select>
+
+    <select id="findMessagesByIds" resultType="com.vibesns.dm.mapper.MessageRow">
+        <include refid="messageColumns"/>
+        WHERE d.message_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <insert id="insertMessage" useGeneratedKeys="true" keyProperty="messageId" keyColumn="message_id">
+        INSERT INTO dm_messages (conversation_id, sender_id, kind, content, post_id)
+        VALUES (#{conversationId}, #{senderId}, #{kind}, #{content}, #{postId})
+    </insert>
+
+    <update id="markRead">
+        UPDATE dm_conversations
+        SET read_a = CASE WHEN member_a = #{memberId}
+                          THEN GREATEST(read_a, COALESCE((SELECT MAX(message_id) FROM dm_messages WHERE conversation_id = #{conversationId}), 0))
+                          ELSE read_a END,
+            read_b = CASE WHEN member_b = #{memberId}
+                          THEN GREATEST(read_b, COALESCE((SELECT MAX(message_id) FROM dm_messages WHERE conversation_id = #{conversationId}), 0))
+                          ELSE read_b END
+        WHERE conversation_id = #{conversationId}
+    </update>
+
+    <delete id="deleteMessagesOf">
+        DELETE FROM dm_messages
+        WHERE conversation_id IN (SELECT conversation_id FROM dm_conversations
+                                  WHERE member_a = #{memberId} OR member_b = #{memberId})
+    </delete>
+
+    <delete id="deleteConversationsOf">
+        DELETE FROM dm_conversations WHERE member_a = #{memberId} OR member_b = #{memberId}
+    </delete>
+</mapper>

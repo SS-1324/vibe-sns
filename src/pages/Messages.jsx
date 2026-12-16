@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
-import { getConversations } from '../api/messages.js'
+import { LIST_POLL_MS, dmOptions, getConversations } from '../api/messages.js'
 import { getUsers } from '../api/users.js'
 import TimeAgo from '../components/TimeAgo.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { mergeConversation, useMessageStore } from '../store/useMessageStore.js'
 
 // S20 DM 목록: 대화 상대 · 마지막 메시지 · 안 읽음 수. 최근 대화가 위로.
 const Header = styled.header`
@@ -95,34 +94,45 @@ function previewOf(message, meId) {
 
 function Messages() {
   const me = useAuthStore((s) => s.user)
-  const sent = useMessageStore((s) => s.sent)
-  const read = useMessageStore((s) => s.read)
   const [data, setData] = useState(null)
+  const [failed, setFailed] = useState(false)
 
+  // 대화 목록 (최근 순). 서버 로그인이면 보이는 동안 몇 초마다 다시 불러온다
   useEffect(() => {
-    Promise.all([getConversations(), getUsers()]).then(([list, users]) =>
-      setData({ list, users: Object.fromEntries(users.map((u) => [u.id, u])) }),
-    )
+    let ignore = false
+    const load = () => {
+      if (document.hidden) return
+      Promise.all([getConversations(), getUsers()])
+        .then(([list, users]) => {
+          if (ignore) return
+          setData({ list, users: Object.fromEntries(users.map((u) => [u.id, u])) })
+          setFailed(false)
+        })
+        .catch(() => {
+          if (!ignore) setFailed(true)
+        })
+    }
+    load()
+    if (!dmOptions().polls) return () => {
+      ignore = true
+    }
+    const timer = setInterval(load, LIST_POLL_MS)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      ignore = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', load)
+    }
   }, [])
 
-  // mock 대화 + 내가 새로 시작한 대화(보낸 메시지만 있는 상대)
-  const convs = data
-    ? [
-        ...data.list,
-        ...Object.keys(sent)
-          .filter((id) => !data.list.some((c) => c.partner === id))
-          .map((partner) => ({ partner, unread: 0, messages: [] })),
-      ]
-        .map((c) => mergeConversation(c, sent, read))
-        .filter((c) => c.messages.length > 0)
-        .sort((a, b) => Date.parse(b.messages.at(-1).time) - Date.parse(a.messages.at(-1).time))
-    : []
+  const convs = data?.list ?? []
 
   return (
     <>
       <Header>
         <h1>DM</h1>
       </Header>
+      {failed && !data && <Empty role="alert">대화를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</Empty>}
       {data && convs.length === 0 && (
         <Empty>
           아직 대화가 없어요.

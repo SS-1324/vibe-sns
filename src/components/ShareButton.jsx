@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
+import { sendMessage } from '../api/messages.js'
 import { getUsers } from '../api/users.js'
 import { useFollows } from '../hooks/useFollows.js'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { useMessageStore } from '../store/useMessageStore.js'
 import BottomSheet from './BottomSheet.jsx'
 import Icon from './Icon.jsx'
 import UserAvatar from './UserAvatar.jsx'
@@ -119,17 +119,18 @@ const stop = (e) => e.stopPropagation()
 
 function ShareButton({ post }) {
   const me = useAuthStore((s) => s.user)
-  const send = useMessageStore((s) => s.send)
   const follows = useFollows()
   const [open, setOpen] = useState(false)
   const [users, setUsers] = useState(null)
   const [query, setQuery] = useState('')
   const [sentTo, setSentTo] = useState(null)
+  const [error, setError] = useState('')
 
   const openSheet = () => {
     setOpen(true)
     setQuery('')
     setSentTo(null)
+    setError('')
     if (!users) getUsers().then(setUsers)
   }
   const close = () => setOpen(false)
@@ -141,9 +142,14 @@ function ShareButton({ post }) {
     .filter((u) => !q || u.name.toLowerCase().includes(q) || (u.handle ?? u.id).toLowerCase().includes(q))
     .sort((a, b) => Number(following.has(b.id)) - Number(following.has(a.id)))
 
-  const shareTo = (user) => {
-    send(user.id, me.id, 'post', post.id)
-    setSentTo(user)
+  const shareTo = async (user) => {
+    setError('')
+    try {
+      await sendMessage(user.id, 'post', post.id)
+      setSentTo(user)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
@@ -168,6 +174,11 @@ function ShareButton({ post }) {
           ) : (
             <>
               <h2>누구에게 보낼까요?</h2>
+              {error && (
+                <p role="alert" style={{ margin: 0, color: '#d64545' }}>
+                  보내지 못했어요: {error}
+                </p>
+              )}
               <Find
                 type="search"
                 aria-label="받을 사람 찾기"
