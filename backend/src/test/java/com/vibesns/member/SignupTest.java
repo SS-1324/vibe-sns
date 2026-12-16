@@ -61,7 +61,7 @@ class SignupTest extends ApiTestSupport {
         signup(json("bad--id", "이름", PASSWORD))
                 .andExpect(jsonPath("$.error.fieldErrors.handle").value("하이픈(-)은 끝에 오거나 두 번 연속 쓸 수 없어요."));
 
-        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM members", Integer.class);
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM members WHERE status <> 'EXAMPLE'", Integer.class);
         assertThat(count).isZero();
     }
 

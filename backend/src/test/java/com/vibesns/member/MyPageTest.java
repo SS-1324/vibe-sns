@@ -135,6 +135,7 @@ class MyPageTest extends ApiTestSupport {
     @Test
     void 없는_프로필은_404() throws Exception {
         mockMvc.perform(get("/api/v1/members/m-99999")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/v1/members/minji")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/members/nobody")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/members/m-abc")).andExpect(status().isNotFound());
     }
 }

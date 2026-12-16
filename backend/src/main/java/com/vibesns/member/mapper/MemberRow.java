@@ -15,10 +15,20 @@ public class MemberRow {
     private int failedLoginCount;
     private LocalDateTime lockedUntil;
     private LocalDateTime createdAt;
+    private String exampleKey;
 
+    /** 로그인할 수 있는 회원 (예시 회원 · 탈퇴 회원은 아님) */
     public boolean isActive() {
         return "ACTIVE".equals(status);
     }
+
+    /** 프로필 · 글이 보이는 회원: 활동 회원 + 예시 회원 */
+    public boolean isVisible() {
+        return "ACTIVE".equals(status) || "EXAMPLE".equals(status);
+    }
+
+    public String getExampleKey() { return exampleKey; }
+    public void setExampleKey(String exampleKey) { this.exampleKey = exampleKey; }
 
     public Long getMemberId() { return memberId; }
     public void setMemberId(Long memberId) { this.memberId = memberId; }

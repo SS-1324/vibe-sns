@@ -11,9 +11,10 @@
     </insert>
 
     <select id="findByIds" resultType="com.vibesns.post.mapper.PostRow">
-        SELECT p.post_id, p.member_id, p.text, p.quote_of, p.created_at,
-               (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.post_id) AS like_count,
-               (SELECT COUNT(*) FROM post_reposts r WHERE r.post_id = p.post_id) AS repost_count,
+        SELECT p.post_id, p.member_id, p.text, p.quote_of, p.created_at, p.example_key,
+               p.video_thumbnail, p.video_duration,
+               p.seed_like_count + (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.post_id) AS like_count,
+               p.seed_repost_count + (SELECT COUNT(*) FROM post_reposts r WHERE r.post_id = p.post_id) AS repost_count,
                <choose>
                    <when test="viewerId != null">
                        EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.post_id AND l.member_id = #{viewerId}) AS liked_by_me,
@@ -23,9 +24,10 @@
                        FALSE AS liked_by_me, FALSE AS reposted_by_me,
                    </otherwise>
                </choose>
-               m.handle AS author_handle, m.name AS author_name, m.avatar_url AS author_avatar, m.bio AS author_bio
+               m.handle AS author_handle, m.name AS author_name, m.avatar_url AS author_avatar, m.bio AS author_bio,
+               m.example_key AS author_example_key
         FROM posts p
-        JOIN members m ON m.member_id = p.member_id AND m.status = 'ACTIVE'
+        JOIN members m ON m.member_id = p.member_id AND m.status IN ('ACTIVE', 'EXAMPLE')
         WHERE p.post_id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
@@ -38,16 +40,18 @@
     </select>
 
     <select id="findActivities" resultType="com.vibesns.post.mapper.ActivityRow">
-        SELECT kind, post_id, actor_id, act_at FROM (
-            SELECT 'POST' AS kind, p.post_id AS post_id, p.member_id AS actor_id, p.created_at AS act_at
+        SELECT kind, post_id, actor_id, act_at, post_key, actor_key FROM (
+            SELECT 'POST' AS kind, p.post_id AS post_id, p.member_id AS actor_id, p.created_at AS act_at,
+                   p.example_key AS post_key, m.example_key AS actor_key
             FROM posts p
-            JOIN members m ON m.member_id = p.member_id AND m.status = 'ACTIVE'
+            JOIN members m ON m.member_id = p.member_id AND m.status IN ('ACTIVE', 'EXAMPLE')
             UNION ALL
-            SELECT 'REPOST' AS kind, r.post_id AS post_id, r.member_id AS actor_id, r.created_at AS act_at
+            SELECT 'REPOST' AS kind, r.post_id AS post_id, r.member_id AS actor_id, r.created_at AS act_at,
+                   p.example_key AS post_key, rm.example_key AS actor_key
             FROM post_reposts r
-            JOIN members rm ON rm.member_id = r.member_id AND rm.status = 'ACTIVE'
+            JOIN members rm ON rm.member_id = r.member_id AND rm.status IN ('ACTIVE', 'EXAMPLE')
             JOIN posts p ON p.post_id = r.post_id
-            JOIN members am ON am.member_id = p.member_id AND am.status = 'ACTIVE'
+            JOIN members am ON am.member_id = p.member_id AND am.status IN ('ACTIVE', 'EXAMPLE')
         ) a
         <where>
             <if test="actorId != null">actor_id = #{actorId}</if>
@@ -60,6 +64,21 @@
         </where>
         ORDER BY act_at DESC, kind DESC, post_id DESC, actor_id DESC
         LIMIT #{limit}
+    </select>
+
+    <!-- 글 검색: 글자에 검색어가 들어 있는 글, 최근 것부터. %와 _는 글자 그대로 찾는다 -->
+    <select id="searchIds" resultType="long">
+        SELECT p.post_id
+        FROM posts p
+        JOIN members m ON m.member_id = p.member_id
+        WHERE m.status IN ('ACTIVE', 'EXAMPLE')
+          AND LOWER(p.text) LIKE CONCAT('%', #{pattern}, '%') ESCAPE '!'
+        ORDER BY p.created_at DESC, p.post_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findIdByExampleKey" resultType="long">
+        SELECT post_id FROM posts WHERE example_key = #{exampleKey}
     </select>
 
     <select id="existsLike" resultType="boolean">

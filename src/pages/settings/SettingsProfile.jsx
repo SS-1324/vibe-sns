@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import styled from 'styled-components'
-import { PROFILE_IMAGE_LIMIT, removeMyAvatar, updateMyProfile, uploadMyAvatar } from '../../api/members.js'
+import { PROFILE_IMAGE_LIMIT, removeMyAvatar, uploadMyAvatar } from '../../api/members.js'
+import { accountOptions, saveProfile } from '../../api/myAccount.js'
 import BackBar from '../../components/BackBar.jsx'
 import UserAvatar from '../../components/UserAvatar.jsx'
 import { Field, Group, Notice, Primary } from '../../components/settingsStyles.js'
@@ -97,12 +98,10 @@ function PhotoForm({ disabled }) {
 
 function SettingsProfile() {
   const me = useAuthStore((s) => s.user)
-  const mode = useAuthStore((s) => s.mode)
-  const updateUser = useAuthStore((s) => s.updateUser)
   const [form, setForm] = useState({ name: me.name ?? '', bio: me.bio ?? '' })
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
-  const isServer = mode === 'server'
+  const [{ canEditProfile: isServer }] = useState(accountOptions)
 
   const set = (key) => (e) => {
     setForm({ ...form, [key]: e.target.value })
@@ -115,8 +114,7 @@ function SettingsProfile() {
     if (!name) return setResult({ ok: false, text: '이름을 입력해 주세요.' })
     setBusy(true)
     try {
-      const member = await updateMyProfile({ name, bio: form.bio.trim() })
-      updateUser({ name: member.name, bio: member.bio ?? '' })
+      const member = await saveProfile({ name, bio: form.bio.trim() })
       setForm({ name: member.name, bio: member.bio ?? '' })
       setResult({ ok: true, text: '프로필을 저장했어요.' })
     } catch (error) {

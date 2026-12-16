@@ -88,7 +88,7 @@ class PostTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.error.code").value("INVALID_IMAGE"));
         mockMvc.perform(multipart("/api/v1/posts").param("text", "로그인 없이")).andExpect(status().isUnauthorized());
 
-        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM posts", Integer.class);
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM posts WHERE example_key IS NULL", Integer.class);
         assertThat(count).isZero();
     }
 
@@ -101,6 +101,8 @@ class PostTest extends ApiTestSupport {
         mockMvc.perform(multipart("/api/v1/posts").param("quoteOf", "post-2").header("Authorization", "Bearer " + bob))
                 .andExpect(status().isCreated());
         mockMvc.perform(multipart("/api/v1/posts").param("quoteOf", "p-999999").header("Authorization", "Bearer " + bob))
+                .andExpect(jsonPath("$.error.fieldErrors.quoteOf").exists());
+        mockMvc.perform(multipart("/api/v1/posts").param("quoteOf", "post-999").header("Authorization", "Bearer " + bob))
                 .andExpect(jsonPath("$.error.fieldErrors.quoteOf").exists());
     }
 
@@ -141,9 +143,10 @@ class PostTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.data.nextCursor").isString())
                 .andReturn().getResponse().getContentAsString();
         String cursor = JsonPath.read(page1, "$.data.nextCursor");
-        String page2 = mockMvc.perform(get("/api/v1/posts/feed").param("size", "4").param("cursor", cursor))
+        // 그 뒤에는 예시 글(시드)이 이어진다
+        String page2 = mockMvc.perform(get("/api/v1/posts/feed").param("size", "3").param("cursor", cursor))
                 .andExpect(jsonPath("$.data.items.length()").value(3))
-                .andExpect(jsonPath("$.data.nextCursor").doesNotExist())
+                .andExpect(jsonPath("$.data.nextCursor").isString())
                 .andReturn().getResponse().getContentAsString();
 
         List<String> keys = new java.util.ArrayList<>();
@@ -153,7 +156,7 @@ class PostTest extends ApiTestSupport {
             for (int i = 0; i < ids.size(); i++) keys.add(kinds.get(i) + ids.get(i));
         }
         Set<String> unique = new HashSet<>(keys);
-        assertThat(keys).hasSize(7);
+        assertThat(keys).hasSize(7).allMatch(k -> k.matches("(POST|REPOST)p-\\d+"));
         assertThat(unique).hasSize(7);
 
         mockMvc.perform(get("/api/v1/posts/feed").param("cursor", "garbage!")).andExpect(status().isBadRequest());
@@ -164,6 +167,9 @@ class PostTest extends ApiTestSupport {
         write(bob, "곧 탈퇴");
         mockMvc.perform(post("/api/v1/members/me/withdraw").header("Authorization", "Bearer " + bob)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"secret123\"}"));
-        mockMvc.perform(get("/api/v1/posts/feed")).andExpect(jsonPath("$.data.items.length()").value(0));
+        String feed = mockMvc.perform(get("/api/v1/posts/feed").param("size", "50"))
+                .andReturn().getResponse().getContentAsString();
+        List<String> texts = JsonPath.read(feed, "$.data.posts[*].text");
+        assertThat(texts).doesNotContain("곧 탈퇴");
     }
 }

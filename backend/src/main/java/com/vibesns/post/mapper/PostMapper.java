@@ -25,6 +25,10 @@ public interface PostMapper {
     List<ActivityRow> findActivities(@Param("cursor") ActivityRow cursor, @Param("actorId") Long actorId,
                                      @Param("limit") int limit);
 
+    Long findIdByExampleKey(@Param("exampleKey") String exampleKey);
+
+    List<Long> searchIds(@Param("pattern") String pattern, @Param("limit") int limit);
+
     boolean existsLike(@Param("postId") Long postId, @Param("memberId") Long memberId);
 
     void insertLike(@Param("postId") Long postId, @Param("memberId") Long memberId);

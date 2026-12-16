@@ -200,6 +200,7 @@ function MyThemes() {
   return (
     <Page>
       <BackBar title="내 테마 보관함" fallback="/themes" />
+      <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>내 테마 보관함</h1>
 
       <Section>
         <Current>

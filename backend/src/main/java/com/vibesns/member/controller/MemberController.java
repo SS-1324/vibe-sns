@@ -86,6 +86,12 @@ public class MemberController {
         return ApiResponse.ok(memberService.removeAvatar(memberId));
     }
 
+    /** 회원 목록 (공개) */
+    @GetMapping
+    public ApiResponse<java.util.List<MemberResponse>> list() {
+        return ApiResponse.ok(memberService.list());
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<MemberResponse> profile(@PathVariable String id) {
         return ApiResponse.ok(memberService.profile(id));

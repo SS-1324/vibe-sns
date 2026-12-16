@@ -236,6 +236,7 @@ function SiteNew() {
   return (
     <>
       <BackBar title="템플릿 고르기" fallback="/sites" />
+      <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>템플릿 고르기</h1>
       <Page>
         {full ? (
           // 주소로 바로 들어와도 한도를 넘지 않게 막는다
@@ -249,9 +250,6 @@ function SiteNew() {
           </Blocked>
         ) : (
           <>
-            <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
-              템플릿 고르기
-            </h1>
             <Intro>어떤 웹사이트를 만들까요? 템플릿을 하나 골라 주세요.</Intro>
             <Grid>
               {!data && [0, 1, 2, 3].map((i) => <Skeleton key={i} />)}

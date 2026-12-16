@@ -2,6 +2,7 @@ package com.vibesns.member.service;
 
 import com.vibesns.common.exception.ApiException;
 import com.vibesns.common.exception.ErrorCode;
+import com.vibesns.common.id.PublicIds;
 import com.vibesns.common.image.ImageCleaner;
 import com.vibesns.common.image.ImageKind;
 import com.vibesns.common.image.ImageStorage;
@@ -12,6 +13,7 @@ import com.vibesns.member.mapper.MemberMapper;
 import com.vibesns.member.mapper.MemberRow;
 import com.vibesns.member.policy.AccountRules;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,13 +29,15 @@ public class MemberService {
     private final PasswordEncoder passwordEncoder;
     private final AuthService authService;
     private final ImageStorage imageStorage;
+    private final PublicIds publicIds;
 
-    public MemberService(MemberMapper memberMapper, PasswordEncoder passwordEncoder, AuthService authService,
+    public MemberService(MemberMapper memberMapper, PasswordEncoder passwordEncoder, AuthService authService, PublicIds publicIds,
                          ImageStorage imageStorage) {
         this.memberMapper = memberMapper;
         this.passwordEncoder = passwordEncoder;
         this.authService = authService;
         this.imageStorage = imageStorage;
+        this.publicIds = publicIds;
     }
 
     /** 프로필 이미지 바꾸기: 검사 · 새로 저장 → DB 저장 → (커밋 뒤) 옛 파일 삭제 */
@@ -59,13 +63,16 @@ public class MemberService {
     }
 
     /** 다른 사람 프로필. 화면 id("m-12")로 찾는다. 탈퇴한 회원은 찾을 수 없음 */
+    /** 다른 사람 프로필 (활동 회원 · 예시 회원). id는 "m-12" 또는 예시 이름표 */
     public MemberResponse profile(String id) {
-        if (id == null || !id.startsWith(MemberResponse.ID_PREFIX)) throw new ApiException(ErrorCode.NOT_FOUND);
-        try {
-            return MemberResponse.from(active(Long.valueOf(id.substring(MemberResponse.ID_PREFIX.length()))));
-        } catch (NumberFormatException e) {
-            throw new ApiException(ErrorCode.NOT_FOUND);
-        }
+        MemberRow member = memberMapper.findById(publicIds.memberId(id));
+        if (member == null || !member.isVisible()) throw new ApiException(ErrorCode.NOT_FOUND);
+        return MemberResponse.from(member);
+    }
+
+    /** 보이는 회원 목록 (검색 · 받을 사람 고르기용, 최대 200명) */
+    public List<MemberResponse> list() {
+        return memberMapper.findVisible(200).stream().map(MemberResponse::from).toList();
     }
 
     @Transactional

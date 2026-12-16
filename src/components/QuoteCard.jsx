@@ -4,7 +4,6 @@ import styled from 'styled-components'
 import { getPost } from '../api/posts.js'
 import { getUser, handleOf } from '../api/users.js'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { usePostStore } from '../store/usePostStore.js'
 import TimeAgo from './TimeAgo.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
@@ -68,22 +67,19 @@ const Missing = styled(Box)`
 
 function QuoteCard({ postId, linked = false }) {
   const navigate = useNavigate()
-  const myPost = usePostStore((s) => s.myPosts.find((p) => p.id === postId))
   const me = useAuthStore((s) => s.user)
   const [result, setResult] = useState({ key: null, post: null, author: null })
 
   useEffect(() => {
     let ignore = false
-    // 내가 쓴 글이면 store에서, 아니면 api에서
-    const load = myPost ? Promise.resolve(myPost) : getPost(postId)
-    load.then(async (post) => {
+    getPost(postId).then(async (post) => {
       const author = post ? await getUser(post.authorId) : null
       if (!ignore) setResult({ key: postId, post, author })
     })
     return () => {
       ignore = true
     }
-  }, [postId, myPost])
+  }, [postId])
 
   if (result.key !== postId) return <Missing>불러오는 중…</Missing>
   const { post, author } = result

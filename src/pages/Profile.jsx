@@ -1,19 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
-import { buildFeed } from '../api/feed.js'
-import { isServerPost, loadTimeline } from '../api/posts.js'
 import { pickMainSite } from '../api/sites.js'
 import { signOut } from '../api/auth.js'
-import { getUser, getUsers } from '../api/users.js'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Icon from '../components/Icon.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
 import PostCard from '../components/PostCard.jsx'
 import ProfileHeader from '../components/ProfileHeader.jsx'
+import { MoreButton, ServerNotice } from '../components/TimelineExtras.jsx'
 import { useFollows } from '../hooks/useFollows.js'
+import { useTimeline } from '../hooks/useTimeline.js'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { usePostStore } from '../store/usePostStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
 import { useThemeStore } from '../store/useThemeStore.js'
 import { defaultTheme } from '../themes/defaultTheme.js'
@@ -139,53 +137,27 @@ const MENU = [
 function Profile() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
-  const myNewPosts = usePostStore((s) => s.myPosts)
-  const myReposts = usePostStore((s) => s.myReposts)
   const allSites = useSiteStore((s) => s.mySites)
   const mainSiteId = useSiteStore((s) => s.mainSiteId)
   const appliedName = useThemeStore((s) => s.appliedName)
   const appliedId = useThemeStore((s) => s.appliedId)
   const [menuOpen, setMenuOpen] = useState(false)
   const follows = useFollows()
-  const mode = useAuthStore((s) => s.mode)
-  // posts: 내 글(예시 · 서버), reposts: 서버에 저장된 내 리포스트, pool: 리포스트 대상까지 찾을 전체 글
-  const [result, setResult] = useState({ key: null, profile: null, posts: [], reposts: [], pool: [], users: {} })
-
-  useEffect(() => {
-    let ignore = false
-    Promise.all([getUser(me.id), loadTimeline({ author: me.id })]).then(async ([profile, timeline]) => {
-      const list = await getUsers()
-      const users = Object.fromEntries(list.map((u) => [u.id, u]))
-      if (!ignore) {
-        setResult({ key: me.id, profile, posts: timeline.posts, reposts: timeline.reposts, pool: timeline.pool, users })
-      }
-    })
-    return () => {
-      ignore = true
-    }
-  }, [me.id])
+  // 내 글 + 내가 리포스트한 글
+  const timeline = useTimeline({ author: me.id })
 
   const sites = allSites.filter((s) => s.ownerId === me.id)
   const mainSite = pickMainSite(sites, mainSiteId)
 
-  // 내 글 + 내가 리포스트한 글 (리포스트 대상은 전체 글에서 찾는다)
-  // 서버 로그인이면 브라우저에 남은 데모 글은 빼고, 예시 글 리포스트만 브라우저 것을 쓴다
-  const localPosts = mode === 'server' ? [] : myNewPosts
-  const posts = [...localPosts, ...result.posts].filter((p) => p.authorId === me.id)
-  const items = buildFeed(
-    posts,
-    [...myReposts.filter((r) => !isServerPost(r.postId)).map((r) => ({ ...r, userId: me.id })), ...result.reposts],
-    [...localPosts, ...result.pool],
-  )
-  const myIds = new Set(posts.map((p) => p.id))
-  const authorOf = (id) => (id === me.id ? me : result.users[id])
+  const items = timeline.items
+  const authorOf = (id) => (id === me.id ? me : timeline.users[id])
   const isDefaultTheme = appliedId === defaultTheme.id
 
   return (
     <>
       <ProfileHeader
         user={me}
-        bio={me.bio ?? result.profile?.bio}
+        bio={me.bio}
         site={mainSite}
         siteTo={mainSite ? `/sites/${mainSite.id}/edit` : undefined}
         emptyTo="/sites/new"
@@ -210,13 +182,15 @@ function Profile() {
         stats={[
           ['팔로잉', follows.followingOf(me.id).length, `/users/${me.id}/follows?tab=following`],
           ['팔로워', follows.followersOf(me.id).length, `/users/${me.id}/follows?tab=followers`],
-          ['글', posts.length],
+          ['글', timeline.posts.length],
           ['웹사이트', sites.length],
         ]}
       />
 
       <PostsTitle>글 · 리포스트</PostsTitle>
-      {result.key === me.id && items.length === 0 && (
+      <ServerNotice message={timeline.serverError} />
+
+      {timeline.loaded && !timeline.serverError && items.length === 0 && (
         <Empty>
           아직 쓴 글이 없어요. <Link to="/compose">첫 글 쓰기</Link>
         </Empty>
@@ -226,10 +200,12 @@ function Profile() {
           key={key}
           post={post}
           author={authorOf(post.authorId)}
-          isMine={myIds.has(post.id)}
+          isMine={post.authorId === me.id}
           repostedBy={repostedBy ? authorOf(repostedBy) : null}
         />
       ))}
+
+      <MoreButton timeline={timeline} />
 
       {menuOpen && (
         <BottomSheet label="더 보기 메뉴" onClose={() => setMenuOpen(false)}>

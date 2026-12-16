@@ -18,6 +18,10 @@ public class PostRow {
     private String authorName;
     private String authorAvatar;
     private String authorBio;
+    private String authorExampleKey;
+    private String exampleKey;
+    private String videoThumbnail;
+    private String videoDuration;
 
     public Long getPostId() { return postId; }
     public void setPostId(Long postId) { this.postId = postId; }
@@ -43,6 +47,14 @@ public class PostRow {
     public void setAuthorName(String authorName) { this.authorName = authorName; }
     public String getAuthorAvatar() { return authorAvatar; }
     public void setAuthorAvatar(String authorAvatar) { this.authorAvatar = authorAvatar; }
+    public String getAuthorExampleKey() { return authorExampleKey; }
+    public void setAuthorExampleKey(String authorExampleKey) { this.authorExampleKey = authorExampleKey; }
+    public String getExampleKey() { return exampleKey; }
+    public void setExampleKey(String exampleKey) { this.exampleKey = exampleKey; }
+    public String getVideoThumbnail() { return videoThumbnail; }
+    public void setVideoThumbnail(String videoThumbnail) { this.videoThumbnail = videoThumbnail; }
+    public String getVideoDuration() { return videoDuration; }
+    public void setVideoDuration(String videoDuration) { this.videoDuration = videoDuration; }
     public String getAuthorBio() { return authorBio; }
     public void setAuthorBio(String authorBio) { this.authorBio = authorBio; }
 }

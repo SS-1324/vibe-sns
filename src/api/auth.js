@@ -1,5 +1,6 @@
 import { useAuthStore } from '../store/useAuthStore.js'
 import { refreshAccessToken, request } from './http.js'
+import { forgetMembers } from './users.js'
 
 // 회원가입 · 로그인 · 로그아웃 (서버). 실패하면 ApiError(code, message, fieldErrors)를 던진다.
 
@@ -32,6 +33,7 @@ export async function signOut() {
     }
   }
   clear()
+  forgetMembers()
 }
 
 // 앱을 켜면 한 번: 쿠키가 있으면 로그인을 복원한다. 데모 둘러보기는 복원할 것이 없다.

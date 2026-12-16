@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
-import { createPost, POST_LIMITS } from '../api/posts.js'
+import { composeOptions, createPost, POST_LIMITS } from '../api/posts.js'
 import BackBar from '../components/BackBar.jsx'
 import Button from '../components/Button.jsx'
 import Icon from '../components/Icon.jsx'
 import QuoteCard from '../components/QuoteCard.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { usePostStore } from '../store/usePostStore.js'
 
 // S5 글쓰기: 글(최대 200자) + 사진(최대 10장)
 // 주소에 ?quote=글id가 있으면 "인용하기": 원래 글 카드가 아래에 붙는다 (200자는 내 글에만 적용)
@@ -175,8 +174,8 @@ const Attach = styled.button`
 function Compose() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
-  const isServer = useAuthStore((s) => s.mode === 'server')
-  const addPost = usePostStore((s) => s.addPost)
+  // 실제 사진 파일(서버 로그인) 또는 예시 사진 · 영상(데모) — api가 알려 준다
+  const [{ realPhotos, video: canVideo }] = useState(composeOptions)
   const fileInput = useRef(null)
   const [files, setFiles] = useState([]) // 서버 로그인: [{ file, url(미리보기) }]
   const [busy, setBusy] = useState(false)
@@ -194,7 +193,7 @@ function Compose() {
   }, [files])
   useEffect(() => () => previews.current.forEach((url) => URL.revokeObjectURL(url)), [])
 
-  // 서버 로그인: 고른 파일을 형식 · 용량 · 장수 확인 후 붙인다 (서버가 다시 검사한다)
+  // 실제 사진: 고른 파일을 형식 · 용량 · 장수 확인 후 붙인다 (서버가 다시 검사한다)
   const onPickFiles = (e) => {
     const picked = [...(e.target.files ?? [])]
     e.target.value = ''
@@ -219,7 +218,7 @@ function Compose() {
 
   // 사진 한 장 붙이기: 영상이 있거나 10장이 차 있으면 안내만 띄운다
   const addPhoto = () => {
-    if (isServer) {
+    if (realPhotos) {
       if (files.length >= POST_LIMITS.maxPhotos) return setNotice(MESSAGES.maxPhotos)
       return fileInput.current?.click()
     }
@@ -253,19 +252,14 @@ function Compose() {
     e.preventDefault()
     if (!canPost || busy) return
     const toast = quoteOf ? '인용해서 게시했어요' : '게시했어요'
-    if (isServer) {
-      setBusy(true)
-      try {
-        await createPost({ text: text.trim(), quoteOf, files: files.map((f) => f.file) })
-        navigate('/', { state: { toast } })
-      } catch (error) {
-        setNotice(error.fieldErrors?.images ?? error.fieldErrors?.text ?? error.message)
-        setBusy(false)
-      }
-      return
+    setBusy(true)
+    try {
+      await createPost({ text: text.trim(), quoteOf, files: files.map((f) => f.file), photos, video })
+      navigate('/', { state: { toast } })
+    } catch (error) {
+      setNotice(error.fieldErrors?.images ?? error.fieldErrors?.text ?? error.message)
+      setBusy(false)
     }
-    addPost({ authorId: me.id, text: text.trim(), photos, video, ...(quoteOf ? { quoteOf } : {}) })
-    navigate('/', { state: { toast } })
   }
 
   return (
@@ -336,7 +330,7 @@ function Compose() {
           <Attach type="button" onClick={addPhoto}>
             <Icon name="image" size={18} /> 사진
           </Attach>
-          {!isServer && (
+          {canVideo && (
             <Attach type="button" onClick={addVideo}>
               <Icon name="video" size={18} /> 영상
             </Attach>
@@ -353,7 +347,7 @@ function Compose() {
           <span>
             {video
               ? `영상 1/${POST_LIMITS.maxVideos}`
-              : `사진 ${isServer ? files.length : photos.length}/${POST_LIMITS.maxPhotos}`}
+              : `사진 ${realPhotos ? files.length : photos.length}/${POST_LIMITS.maxPhotos}`}
           </span>
           <Button type="submit" disabled={!canPost || busy}>
             {busy ? '올리는 중…' : '게시'}

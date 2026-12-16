@@ -2,6 +2,7 @@ package com.vibesns.post.service;
 
 import com.vibesns.common.exception.ApiException;
 import com.vibesns.common.exception.ErrorCode;
+import com.vibesns.common.id.PublicIds;
 import com.vibesns.common.image.ImageCleaner;
 import com.vibesns.common.image.ImageKind;
 import com.vibesns.common.image.ImageStorage;
@@ -23,7 +24,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -38,18 +38,20 @@ public class PostService {
     public static final int MAX_IMAGES = 10;
     public static final int DEFAULT_PAGE = 20;
     public static final int MAX_PAGE = 50;
-
-    // 인용할 수 있는 글: 서버 글(p-숫자) 또는 화면의 예시 글(post-숫자)
-    private static final Pattern QUOTE_ID = Pattern.compile("^(p|post)-\\d{1,18}$");
+    public static final int SEARCH_LIMIT = 50;
+    public static final int MAX_SEARCH = 50;
 
     private final PostMapper postMapper;
     private final MemberMapper memberMapper;
     private final ImageStorage imageStorage;
+    private final PublicIds publicIds;
 
-    public PostService(PostMapper postMapper, MemberMapper memberMapper, ImageStorage imageStorage) {
+    public PostService(PostMapper postMapper, MemberMapper memberMapper, ImageStorage imageStorage,
+                       PublicIds publicIds) {
         this.postMapper = postMapper;
         this.memberMapper = memberMapper;
         this.imageStorage = imageStorage;
+        this.publicIds = publicIds;
     }
 
     @Transactional
@@ -76,7 +78,7 @@ public class PostService {
     }
 
     public PostResponse get(String id, Long viewerId) {
-        return get(parseId(id), viewerId);
+        return get(publicIds.postId(id), viewerId);
     }
 
     private PostResponse get(Long postId, Long viewerId) {
@@ -88,7 +90,7 @@ public class PostService {
     /** 피드 한 쪽. actor가 있으면 그 사람의 글 · 리포스트만 (프로필용) */
     public FeedResponse feed(String cursor, Integer size, String actor, Long viewerId) {
         int limit = size == null ? DEFAULT_PAGE : Math.max(1, Math.min(size, MAX_PAGE));
-        Long actorId = actor == null || actor.isBlank() ? null : parseMemberId(actor);
+        Long actorId = actor == null || actor.isBlank() ? null : publicIds.memberId(actor);
         // 한 칸 더 불러와서 다음 쪽이 있는지 본다
         List<ActivityRow> rows = postMapper.findActivities(FeedCursor.decode(cursor), actorId, limit + 1);
         boolean hasMore = rows.size() > limit;
@@ -106,16 +108,25 @@ public class PostService {
         }
 
         List<FeedResponse.Item> items = rows.stream()
-                .map(r -> new FeedResponse.Item(r.kind(), PostResponse.ID_PREFIX + r.postId(),
-                        MemberResponse.ID_PREFIX + r.actorId(), iso(r.actAt())))
+                .map(r -> new FeedResponse.Item(r.kind(), PostResponse.publicId(r.postId(), r.postKey()),
+                        MemberResponse.publicId(r.actorId(), r.actorKey()), iso(r.actAt())))
                 .toList();
         String next = hasMore ? FeedCursor.encode(rows.get(rows.size() - 1)) : null;
         return new FeedResponse(items, posts, List.copyOf(reposters.values()), next);
     }
 
+    // 글 검색 (최근 SEARCH_LIMIT개까지). 대소문자는 가리지 않는다.
+    public List<PostResponse> search(String query, Long viewerId) {
+        String q = query == null ? "" : query.strip().toLowerCase(java.util.Locale.ROOT);
+        if (q.isEmpty()) return List.of();
+        if (q.length() > MAX_SEARCH) throw invalid("q", "검색어는 " + MAX_SEARCH + "자까지 쓸 수 있어요.");
+        String pattern = q.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return load(postMapper.searchIds(pattern, SEARCH_LIMIT), viewerId);
+    }
+
     @Transactional
     public ToggleResponse like(Long memberId, String id, boolean on) {
-        Long postId = parseId(id);
+        Long postId = publicIds.postId(id);
         get(postId, memberId); // 없는 글이면 404
         if (on) {
             insertOnce(() -> postMapper.existsLike(postId, memberId), () -> postMapper.insertLike(postId, memberId));
@@ -128,7 +139,7 @@ public class PostService {
 
     @Transactional
     public ToggleResponse repost(Long memberId, String id, boolean on) {
-        Long postId = parseId(id);
+        Long postId = publicIds.postId(id);
         get(postId, memberId);
         if (on) {
             insertOnce(() -> postMapper.existsRepost(postId, memberId), () -> postMapper.insertRepost(postId, memberId));
@@ -163,41 +174,28 @@ public class PostService {
     }
 
     private static PostResponse toResponse(PostRow row, List<String> photos) {
-        MemberResponse author = new MemberResponse(MemberResponse.ID_PREFIX + row.getMemberId(), row.getAuthorHandle(),
-                row.getAuthorName(), row.getAuthorBio(), row.getAuthorAvatar());
-        return new PostResponse(PostResponse.ID_PREFIX + row.getPostId(), author.id(), author, row.getText(), photos,
-                null, row.getQuoteOf(), row.getLikeCount(), row.getRepostCount(), row.isLikedByMe(),
+        MemberResponse author = new MemberResponse(MemberResponse.publicId(row.getMemberId(), row.getAuthorExampleKey()),
+                row.getAuthorHandle(), row.getAuthorName(), row.getAuthorBio(), row.getAuthorAvatar());
+        PostResponse.Video video = row.getVideoThumbnail() == null ? null
+                : new PostResponse.Video(row.getVideoThumbnail(), row.getVideoDuration());
+        return new PostResponse(PostResponse.publicId(row.getPostId(), row.getExampleKey()), author.id(), author,
+                row.getText(), photos, video, row.getQuoteOf(), row.getLikeCount(), row.getRepostCount(), row.isLikedByMe(),
                 row.isRepostedByMe(), iso(row.getCreatedAt()));
     }
 
+    // 인용할 글은 서버에 있어야 한다 (p-번호 또는 예시 글 이름표)
     private void checkQuote(String quoteOf) {
-        if (!QUOTE_ID.matcher(quoteOf).matches()) throw invalid("quoteOf", "인용할 글을 찾을 수 없어요.");
-        if (quoteOf.startsWith(PostResponse.ID_PREFIX)) {
-            Long id = Long.valueOf(quoteOf.substring(PostResponse.ID_PREFIX.length()));
-            if (load(List.of(id), null).isEmpty()) throw invalid("quoteOf", "인용할 글을 찾을 수 없어요.");
+        try {
+            Long id = publicIds.postId(quoteOf);
+            if (load(List.of(id), null).isEmpty()) throw new ApiException(ErrorCode.NOT_FOUND);
+        } catch (ApiException e) {
+            throw invalid("quoteOf", "인용할 글을 찾을 수 없어요.");
         }
     }
 
     // 서버 시각을 시간대가 붙은 ISO 문자열로 (화면이 Date.parse로 정확히 비교하도록)
     private static String iso(LocalDateTime time) {
         return time.atZone(ZoneId.systemDefault()).toOffsetDateTime().toString();
-    }
-
-    private static Long parseId(String id) {
-        return parsePrefixed(id, PostResponse.ID_PREFIX);
-    }
-
-    private static Long parseMemberId(String id) {
-        return parsePrefixed(id, MemberResponse.ID_PREFIX);
-    }
-
-    private static Long parsePrefixed(String id, String prefix) {
-        try {
-            if (id != null && id.startsWith(prefix)) return Long.valueOf(id.substring(prefix.length()));
-        } catch (NumberFormatException ignored) {
-            // 아래에서 404
-        }
-        throw new ApiException(ErrorCode.NOT_FOUND);
     }
 
     private static ApiException invalid(String field, String message) {

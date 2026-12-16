@@ -10,7 +10,6 @@ import SharedPostCard from '../components/SharedPostCard.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { mergeConversation, useMessageStore } from '../store/useMessageStore.js'
-import { usePostStore } from '../store/usePostStore.js'
 
 // S21 대화방: 말풍선(내 것은 오른쪽), 글 보내기, 가짜 사진 보내기.
 // 사진은 실제 파일을 올리지 않고 예시 이미지를 보낸다 (글쓰기와 같은 방식).
@@ -157,7 +156,6 @@ const dayFmt = new Intl.DateTimeFormat('ko-KR', {
 function Chat() {
   const { userId } = useParams()
   const me = useAuthStore((s) => s.user)
-  const myPosts = usePostStore((s) => s.myPosts)
   const sent = useMessageStore((s) => s.sent)
   const read = useMessageStore((s) => s.read)
   const send = useMessageStore((s) => s.send)
@@ -186,7 +184,7 @@ function Chat() {
   const ready = result.key === userId
   const partner = ready ? result.users[userId] : null
   const messages = ready ? mergeConversation(result.conv, sent, read).messages : []
-  const postOf = (id) => myPosts.find((p) => p.id === id) ?? result.posts?.[id]
+  const postOf = (id) => result.posts?.[id]
 
   // 새 메시지가 생기면 맨 아래로
   useEffect(() => {

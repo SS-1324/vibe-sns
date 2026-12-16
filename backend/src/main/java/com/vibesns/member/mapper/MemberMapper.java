@@ -12,6 +12,12 @@ public interface MemberMapper {
 
     MemberRow findByHandle(@Param("handle") String handle);
 
+    /** 예시 회원 이름표(haneul 등)로 찾기 */
+    Long findIdByExampleKey(@Param("exampleKey") String exampleKey);
+
+    /** 보이는 회원(활동 + 예시) 목록, 가입 순 */
+    java.util.List<MemberRow> findVisible(@Param("limit") int limit);
+
     boolean existsByHandle(@Param("handle") String handle);
 
     /** 로그인 실패 1회 더하기 (동시에 여러 번 틀려도 빠짐없이 세도록 SQL에서 더한다) */

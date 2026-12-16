@@ -4,8 +4,8 @@ import styled from 'styled-components'
 import { POST_LIMITS, getPost } from '../api/posts.js'
 import { getUser } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
+import { useAuthStore } from '../store/useAuthStore.js'
 import PostCard from '../components/PostCard.jsx'
-import { usePostStore } from '../store/usePostStore.js'
 
 // S4 게시물 상세: 글 전체, 사진 전부(최대 16장), 영상, 좋아요
 const Meta = styled.p`
@@ -31,21 +31,19 @@ const Notice = styled.div`
 
 function PostDetail() {
   const { id } = useParams()
-  const myPost = usePostStore((s) => s.myPosts.find((p) => p.id === id))
+  const me = useAuthStore((s) => s.user)
   const [result, setResult] = useState({ key: null, post: null, author: null })
 
   useEffect(() => {
     let ignore = false
-    // 내가 쓴 글이면 store에서, 아니면 api에서
-    const load = myPost ? Promise.resolve(myPost) : getPost(id)
-    load.then(async (post) => {
+    getPost(id).then(async (post) => {
       const author = post ? await getUser(post.authorId) : null
       if (!ignore) setResult({ key: id, post, author })
     })
     return () => {
       ignore = true
     }
-  }, [id, myPost])
+  }, [id])
 
   const loading = result.key !== id
   const { post, author } = result
@@ -66,7 +64,7 @@ function PostDetail() {
 
       {!loading && post && (
         <>
-          <PostCard post={post} author={author} detail isMine={Boolean(myPost)} />
+          <PostCard post={post} author={author} detail isMine={post.authorId === me?.id} />
           <Meta>
             {post.video
               ? `영상 1개 (최대 ${POST_LIMITS.maxVideos}개)`

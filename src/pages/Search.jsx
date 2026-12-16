@@ -12,7 +12,6 @@ import ThemePreview from '../components/ThemePreview.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
-import { usePostStore } from '../store/usePostStore.js'
 import { useSearchStore } from '../store/useSearchStore.js'
 
 // S18 검색: 사람 · 글 · 테마 탭. 검색어와 탭은 주소(?q=&tab=)에 담아 뒤로 가기에도 남게 한다.
@@ -218,7 +217,6 @@ function Search() {
   const q = params.get('q') ?? ''
   const tab = params.get('tab') ?? 'users'
   const me = useAuthStore((s) => s.user)
-  const myPosts = usePostStore((s) => s.myPosts)
   const { recent, addRecent, removeRecent, clearRecent } = useSearchStore()
   const [result, setResult] = useState({ key: null, data: null })
   const [extra, setExtra] = useState({ popular: [], users: {} })
@@ -250,14 +248,7 @@ function Search() {
   const remember = () => addRecent(q)
 
   const data = result.key === q ? result.data : null
-  // 내가 이번에 쓴 글도 글 검색에 포함
-  const lower = q.trim().toLowerCase()
-  const myMatches = lower ? myPosts.filter((p) => p.text.toLowerCase().includes(lower)) : []
-  const lists = data && {
-    users: data.users,
-    posts: [...myMatches, ...data.posts],
-    themes: data.themes,
-  }
+  const lists = data
 
   return (
     <>

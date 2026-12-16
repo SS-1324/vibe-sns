@@ -1,4 +1,4 @@
-# vibe-sns API 초안 (4차)
+# vibe-sns API 초안 (4차 · 5차)
 
 > 주소 앞부분은 모두 `/api/v1`. 개발 중에는 화면(Vite, 5173)이 `/api` 요청을 백엔드(8080)로 넘긴다.
 > 서버 실행: `backend` 폴더에서 `.\gradlew.bat bootRun` — DB 환경변수가 없으면 개발용 H2 파일 DB(`backend/data/`)를 쓴다.
@@ -72,7 +72,8 @@
 | PATCH | `/members/me/handle` | 필요 | 본문 `{ handle }` → 바뀐 내 정보. `id`는 그대로 |
 | PATCH | `/members/me/password` | 필요 | 본문 `{ currentPassword, newPassword }` → 새 `{ accessToken, member }` + 새 쿠키 |
 | POST | `/members/me/withdraw` | 필요 | 본문 `{ password }`. 탈퇴 후 쿠키를 지운다 |
-| GET | `/members/{id}` | 공개 | 다른 사람 프로필 (`id`는 `m-12` 모양). 탈퇴한 회원 · 없는 회원은 404 |
+| GET | `/members` | 공개 | 회원 목록 (예시 회원 포함, 최대 200명). 검색 · DM 받는 사람 고르기에 쓴다 (T43) |
+| GET | `/members/{id}` | 공개 | 다른 사람 프로필 (`id`는 `m-12` 또는 예시 회원 이름표 `haneul`). 탈퇴한 회원 · 없는 회원은 404 |
 
 - 아이디 변경 오류: `INVALID_INPUT` · `HANDLE_TAKEN`(409) · `SAME_HANDLE`(400), 모두 `fieldErrors.handle`
 - 비밀번호 변경: 지금 비밀번호가 틀리면 `WRONG_PASSWORD`(400, `fieldErrors.currentPassword`). 틀린 횟수는 로그인 실패와 함께 세어 5번이면 `ACCOUNT_LOCKED`. 새 비밀번호가 같으면 `SAME_PASSWORD`. 성공하면 **이 회원의 모든 refresh token을 지우고** 지금 기기에만 새 토큰을 준다 (다른 기기는 다음 재발급 때 로그아웃).
@@ -99,13 +100,14 @@
 
 ## 글 · 피드 · 좋아요 · 리포스트 (T40)
 
-글 `id`는 `p-12` 모양 (화면의 예시 글 `post-1`과 겹치지 않게). 회원 `id`는 `m-3` 모양.
+글 `id`는 `p-12` 모양, 회원 `id`는 `m-3` 모양. **예시 회원 · 예시 글**(T43, Flyway V3)은 화면이 쓰던 이름표를 그대로 id로 쓴다 (`haneul`, `post-1`). 주소 · 인용 · 피드 어디서나 두 모양을 모두 받는다.
 
 | 방식 | 주소 | 로그인 | 설명 |
 |---|---|---|---|
 | POST | `/posts` | 필요 | multipart: `text`(선택, 200자), `quoteOf`(선택), `images`(0~10장) → 201 + 새 글 |
 | GET | `/posts/feed?cursor=&size=&author=` | 공개 | 글과 리포스트를 최신순으로 섞은 한 쪽 (기본 20칸, 최대 50). `author=m-3`이면 그 사람 것만 |
 | GET | `/posts/{id}` | 공개 | 글 하나. 없거나 탈퇴한 회원의 글이면 404 |
+| GET | `/posts/search?q=` | 공개 | 글자에 검색어가 들어 있는 글, 최근 50개까지 (대소문자 무시, `%` · `_`는 글자 그대로). 빈 검색어는 빈 목록, 50자 초과는 `INVALID_INPUT`(`fieldErrors.q`) (T43) |
 | PUT · DELETE | `/posts/{id}/like` | 필요 | 좋아요 누르기 · 취소 → `{ count, active }` |
 | PUT · DELETE | `/posts/{id}/repost` | 필요 | 리포스트 · 취소 → `{ count, active }` |
 
@@ -116,13 +118,16 @@
   "likes": 2, "reposts": 1, "likedByMe": true, "repostedByMe": false, "createdAt": "2026-12-16T10:20:28+09:00" }
 ```
 - `likedByMe` · `repostedByMe`는 로그인한 사람 기준 (로그인하지 않았으면 false)
-- 영상은 이번 범위가 아니라 항상 `null` (데모 둘러보기에서만 예시 영상)
+- `video`: 예시 글만 `{ thumbnail, duration }` (예시 영상). 새 글은 영상을 올릴 수 없어 항상 `null`
+- 예시 글의 `likes` · `reposts`는 예시 숫자 + 실제로 누른 수 (예: post-1은 128에서 시작)
 
 **글 쓰기 규칙**
 - 글 · 사진 · 인용 중 하나는 있어야 한다 → 없으면 `INVALID_INPUT`, `fieldErrors.text` "글이나 사진을 넣어 주세요."
 - 글 200자 초과 → `fieldErrors.text`, 사진 11장 이상 → `fieldErrors.images`
 - 사진은 위 "이미지 검사 순서"를 모두 거친다 (게시글은 크기를 줄이지 않고 다시 저장만). **모든 사진을 먼저 검사한 뒤** 저장하므로 한 장이라도 틀리면 아무것도 저장되지 않는다.
-- `quoteOf`: 서버 글(`p-숫자`, 있어야 함) 또는 예시 글(`post-숫자`). 아니면 `fieldErrors.quoteOf` "인용할 글을 찾을 수 없어요."
+- `quoteOf`: 있는 글의 id (`p-숫자` 또는 예시 글 `post-숫자`). 없으면 `fieldErrors.quoteOf` "인용할 글을 찾을 수 없어요."
+
+**예시 회원 (T43)**: 상태 `EXAMPLE`. 목록 · 프로필 · 글에는 보이지만 로그인할 수 없다 (어떤 비밀번호든 `LOGIN_FAILED`). 아이디 6개(`haneul` 등)는 예시 회원이 쓰고 있어 가입 · 아이디 변경에 쓸 수 없다.
 
 **피드 응답**
 ```json

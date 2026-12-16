@@ -49,6 +49,12 @@ public class PostController {
         return ApiResponse.ok(postService.feed(cursor, size, author, memberId));
     }
 
+    @GetMapping("/search")
+    public ApiResponse<List<PostResponse>> search(@AuthenticationPrincipal Long memberId,
+                                                  @RequestParam(required = false) String q) {
+        return ApiResponse.ok(postService.search(q, memberId));
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<PostResponse> get(@AuthenticationPrincipal Long memberId, @PathVariable String id) {
         return ApiResponse.ok(postService.get(id, memberId));

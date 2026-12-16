@@ -1,19 +1,35 @@
 import posts from '../mocks/posts.json'
 import reposts from '../mocks/reposts.json'
 import { useAuthStore } from '../store/useAuthStore.js'
+import { usePostStore } from '../store/usePostStore.js'
 import { respond } from './client.js'
 import { request } from './http.js'
+import { isServerMode } from './mode.js'
 import { rememberMembers } from './users.js'
 
-// 글쓰기 제한 (PRD: 글 최대 200자, 사진 최대 10장(4차에서 16 → 10), 영상 최대 1개(데모만))
+// 글 · 피드 · 좋아요 · 리포스트.
+// - 서버 로그인: 모든 글(예시 글 포함)이 서버에 있다. 예시 글 id는 데모와 같은 "post-1", 새 글은 "p-12".
+// - 데모 둘러보기: mock 예시 글 + 이 브라우저에서 쓴 글 · 리포스트(usePostStore)
+// 화면은 어느 쪽인지 모르고 아래 함수만 부른다.
+
+// 글쓰기 제한 (PRD: 글 최대 200자, 사진 최대 10장, 영상 최대 1개(데모만))
 export const POST_LIMITS = { maxText: 200, maxPhotos: 10, maxVideos: 1, maxPhotoBytes: 10 * 1024 * 1024 }
 
-// 서버 글은 id가 "p-"로 시작한다. 예시(mock) 글은 "post-1" 모양.
-export const isServerPost = (id) => typeof id === 'string' && id.startsWith('p-')
-const isServerMode = () => useAuthStore.getState().mode === 'server'
-
 const newestFirst = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+const me = () => useAuthStore.getState().user
 
+// ── 데모 둘러보기 ──
+function demoPosts() {
+  const { myPosts } = usePostStore.getState()
+  return [...myPosts, ...posts]
+}
+
+function demoReposts() {
+  const { myReposts } = usePostStore.getState()
+  return [...myReposts.map((r) => ({ ...r, userId: me()?.id })), ...reposts]
+}
+
+// ── 서버 ──
 // 서버 피드 한 쪽 → 화면 모양
 // posts: 이 쪽에서 "글을 쓴" 항목의 글, reposts: [{ userId, postId, createdAt }], pool: 이 쪽이 가리키는 모든 글
 async function getServerPage({ cursor, author } = {}) {
@@ -34,39 +50,37 @@ async function getServerPage({ cursor, author } = {}) {
 }
 
 /**
- * 피드 · 프로필에 보여 줄 글과 리포스트.
- * - 처음(cursor 없음): 예시 글 + (서버 로그인이면) 서버 첫 쪽
- * - 이어 불러오기(cursor): 서버 다음 쪽만
+ * 피드 · 프로필에 보여 줄 글과 리포스트 → { posts, reposts, pool, nextCursor, serverError }
+ * - cursor: 다음 쪽 (서버만. 데모는 한 번에 전부)
  * - author: 그 사람의 글 · 리포스트만
- * 서버에 닿지 못하면 예시 글만 돌려주고 serverError에 안내 문구를 담는다 (화면은 멈추지 않는다).
+ * 서버에 닿지 못하면 빈 목록과 안내 문구(serverError)를 돌려준다 (화면은 멈추지 않는다).
  */
 export async function loadTimeline({ cursor, author } = {}) {
-  const mockPosts = cursor ? [] : posts.filter((p) => !author || p.authorId === author)
-  const mockReposts = cursor ? [] : reposts.filter((r) => !author || r.userId === author)
-  const result = { posts: [...mockPosts], reposts: [...mockReposts], pool: [...posts], nextCursor: null, serverError: '' }
-
-  if (isServerMode() && (!author || author.startsWith('m-'))) {
-    try {
-      const page = await getServerPage({ cursor, author })
-      result.posts.push(...page.posts)
-      result.reposts.push(...page.reposts)
-      result.pool.push(...page.pool)
-      result.nextCursor = page.nextCursor
-    } catch (error) {
-      result.serverError = error.message
-    }
+  if (!isServerMode()) {
+    const list = demoPosts()
+    return respond({
+      posts: list.filter((p) => !author || p.authorId === author),
+      reposts: demoReposts().filter((r) => !author || r.userId === author),
+      pool: list,
+      nextCursor: null,
+      serverError: '',
+    })
   }
-  return respond(result)
+  try {
+    return { ...(await getServerPage({ cursor, author })), serverError: '' }
+  } catch (error) {
+    return { posts: [], reposts: [], pool: [], nextCursor: null, serverError: error.message }
+  }
 }
 
-// 글 목록(예시 + 서버 첫 쪽). 공유 카드 · 검색처럼 "글을 id로 찾을" 때 쓴다.
-export const getPosts = async () => {
+// 글 목록 (서버는 최근 한 쪽). 공유 카드 · 검색처럼 "글을 id로 찾을" 때 쓴다.
+export async function getPosts() {
   const { pool } = await loadTimeline()
   return [...new Map(pool.map((p) => [p.id, p])).values()].sort(newestFirst)
 }
 
 export async function getPost(id) {
-  if (!isServerPost(id)) return respond(posts.find((p) => p.id === id) ?? null)
+  if (!isServerMode()) return respond(demoPosts().find((p) => p.id === id) ?? null)
   try {
     const post = await request(`/posts/${encodeURIComponent(id)}`)
     rememberMembers([post.author])
@@ -76,16 +90,30 @@ export async function getPost(id) {
   }
 }
 
-export const getPostsByUser = (userId) =>
-  respond(posts.filter((p) => p.authorId === userId).sort(newestFirst))
+// 글 검색: 글자에 검색어가 들어 있는 글, 최근 것부터 (서버는 최근 50개까지)
+export async function searchPosts(query) {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  if (!isServerMode()) return respond(demoPosts().filter((p) => p.text.toLowerCase().includes(q)).sort(newestFirst))
+  try {
+    const list = await request(`/posts/search?${new URLSearchParams({ q: query.trim() })}`)
+    rememberMembers(list.map((p) => p.author))
+    return list
+  } catch {
+    return []
+  }
+}
 
-// 다른 사람들의 리포스트 기록 (예시) (누가 · 어떤 글을 · 언제)
-export const getReposts = () => respond(reposts)
+// ── 글쓰기 ──
 
-// ── 서버에 쓰기 (서버 로그인일 때) ──
+// 글쓰기 화면에서 쓸 수 있는 첨부: 서버는 실제 사진 파일, 데모는 예시 사진 · 영상
+export const composeOptions = () => (isServerMode() ? { realPhotos: true, video: false } : { realPhotos: false, video: true })
 
-// { text, quoteOf, files } → 새 글. 사진은 서버가 검사하고 부가 정보를 지워 저장한다.
-export function createPost({ text, quoteOf, files }) {
+// { text, quoteOf, files(서버), photos · video(데모) } → 새 글
+export async function createPost({ text, quoteOf, files = [], photos = [], video = null }) {
+  if (!isServerMode()) {
+    return usePostStore.getState().addPost({ authorId: me().id, text, photos, video, ...(quoteOf ? { quoteOf } : {}) })
+  }
   const body = new FormData()
   if (text) body.append('text', text)
   if (quoteOf) body.append('quoteOf', quoteOf)
@@ -93,8 +121,26 @@ export function createPost({ text, quoteOf, files }) {
   return request('/posts', { method: 'POST', body, timeoutMs: 60000 })
 }
 
-// 좋아요 · 리포스트: 결과 { count, active }. 같은 사람이 두 번 눌러도 한 번만 센다.
-export const setLike = (id, on) => request(`/posts/${encodeURIComponent(id)}/like`, { method: on ? 'PUT' : 'DELETE' })
+// ── 좋아요 · 리포스트: { count, active } ──
+// 서버는 한 사람이 한 번만 센다. 데모의 좋아요는 화면 상태만(저장 안 함), 리포스트는 브라우저에 저장.
 
-export const setRepost = (id, on) =>
-  request(`/posts/${encodeURIComponent(id)}/repost`, { method: on ? 'PUT' : 'DELETE' })
+export const likeState = (post) => ({ active: Boolean(post.likedByMe), count: post.likes ?? 0 })
+
+export async function setLike(post, on) {
+  if (!isServerMode()) return { active: on, count: (post.likes ?? 0) + (on ? 1 : 0) }
+  return request(`/posts/${encodeURIComponent(post.id)}/like`, { method: on ? 'PUT' : 'DELETE' })
+}
+
+export function repostState(post) {
+  if (isServerMode()) return { active: Boolean(post.repostedByMe), count: post.reposts ?? 0 }
+  const active = usePostStore.getState().myReposts.some((r) => r.postId === post.id)
+  return { active, count: (post.reposts ?? 0) + (active ? 1 : 0) }
+}
+
+export async function setRepost(post, on) {
+  if (!isServerMode()) {
+    if (repostState(post).active !== on) usePostStore.getState().toggleRepost(post.id)
+    return repostState(post)
+  }
+  return request(`/posts/${encodeURIComponent(post.id)}/repost`, { method: on ? 'PUT' : 'DELETE' })
+}

@@ -4,7 +4,7 @@
 
     <sql id="columns">
         member_id, handle, password_hash, name, bio, avatar_url, status,
-        failed_login_count, locked_until, created_at
+        failed_login_count, locked_until, created_at, example_key
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="memberId" keyColumn="member_id">
@@ -19,6 +19,17 @@
     <!-- 탈퇴한 회원은 handle이 NULL이라 찾히지 않는다 -->
     <select id="findByHandle" resultType="com.vibesns.member.mapper.MemberRow">
         SELECT <include refid="columns"/> FROM members WHERE handle = #{handle}
+    </select>
+
+    <select id="findIdByExampleKey" resultType="long">
+        SELECT member_id FROM members WHERE example_key = #{exampleKey}
+    </select>
+
+    <select id="findVisible" resultType="com.vibesns.member.mapper.MemberRow">
+        SELECT <include refid="columns"/> FROM members
+        WHERE status IN ('ACTIVE', 'EXAMPLE')
+        ORDER BY member_id
+        LIMIT #{limit}
     </select>
 
     <select id="existsByHandle" resultType="boolean">
