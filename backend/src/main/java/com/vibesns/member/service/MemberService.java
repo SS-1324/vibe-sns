@@ -1,0 +1,136 @@
+package com.vibesns.member.service;
+
+import com.vibesns.common.exception.ApiException;
+import com.vibesns.common.exception.ErrorCode;
+import com.vibesns.member.dto.MemberResponse;
+import com.vibesns.member.dto.PasswordChangeRequest;
+import com.vibesns.member.dto.ProfileUpdateRequest;
+import com.vibesns.member.mapper.MemberMapper;
+import com.vibesns.member.mapper.MemberRow;
+import com.vibesns.member.policy.AccountRules;
+import java.time.LocalDateTime;
+import java.util.Map;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 마이페이지: 내 정보 · 다른 사람 프로필 · 프로필 편집 · 아이디 · 비밀번호 변경 · 탈퇴 */
+@Service
+public class MemberService {
+
+    private final MemberMapper memberMapper;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthService authService;
+
+    public MemberService(MemberMapper memberMapper, PasswordEncoder passwordEncoder, AuthService authService) {
+        this.memberMapper = memberMapper;
+        this.passwordEncoder = passwordEncoder;
+        this.authService = authService;
+    }
+
+    public MemberResponse me(Long memberId) {
+        return MemberResponse.from(active(memberId));
+    }
+
+    /** 다른 사람 프로필. 화면 id("m-12")로 찾는다. 탈퇴한 회원은 찾을 수 없음 */
+    public MemberResponse profile(String id) {
+        if (id == null || !id.startsWith(MemberResponse.ID_PREFIX)) throw new ApiException(ErrorCode.NOT_FOUND);
+        try {
+            return MemberResponse.from(active(Long.valueOf(id.substring(MemberResponse.ID_PREFIX.length()))));
+        } catch (NumberFormatException e) {
+            throw new ApiException(ErrorCode.NOT_FOUND);
+        }
+    }
+
+    @Transactional
+    public MemberResponse updateProfile(Long memberId, ProfileUpdateRequest request) {
+        active(memberId);
+        String name = request.name() == null ? null : request.name().strip();
+        String bio = request.bio() == null ? "" : request.bio().strip();
+        String nameError = AccountRules.checkName(name);
+        if (nameError != null) throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("name", nameError));
+        if (bio.length() > AccountRules.BIO_MAX) {
+            throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("bio", "소개는 160자까지 쓸 수 있어요."));
+        }
+        memberMapper.updateProfile(memberId, name, bio.isEmpty() ? null : bio);
+        return me(memberId);
+    }
+
+    @Transactional
+    public MemberResponse changeHandle(Long memberId, String rawHandle) {
+        MemberRow member = active(memberId);
+        String handle = rawHandle == null ? null : rawHandle.strip();
+        String formatError = AccountRules.checkHandle(handle);
+        if (formatError != null) throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("handle", formatError));
+        if (handle.equals(member.getHandle())) {
+            throw new ApiException(ErrorCode.SAME_HANDLE, Map.of("handle", ErrorCode.SAME_HANDLE.getDefaultMessage()));
+        }
+        if (AccountRules.isReserved(handle) || memberMapper.existsByHandle(handle)) throw handleTaken();
+        try {
+            memberMapper.updateHandle(memberId, handle);
+        } catch (DuplicateKeyException e) {
+            throw handleTaken();
+        }
+        return me(memberId);
+    }
+
+    /**
+     * 비밀번호 변경: 지금 비밀번호를 확인하고(틀리면 로그인 실패와 같은 횟수로 센다),
+     * 모든 기기의 로그인을 끝낸 뒤 지금 기기에만 새 토큰을 준다.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public IssuedTokens changePassword(Long memberId, PasswordChangeRequest request) {
+        MemberRow member = active(memberId);
+        LocalDateTime now = LocalDateTime.now();
+        if (member.getLockedUntil() != null && member.getLockedUntil().isAfter(now)) {
+            throw new ApiException(ErrorCode.ACCOUNT_LOCKED);
+        }
+        String newPassword = request.newPassword();
+        String ruleError = AccountRules.checkPassword(newPassword);
+        if (ruleError != null) throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("newPassword", ruleError));
+
+        String current = request.currentPassword() == null ? "" : request.currentPassword();
+        if (!passwordEncoder.matches(current, member.getPasswordHash())) {
+            try {
+                authService.recordFailure(memberId, now);
+            } catch (ApiException e) {
+                // 잠기면 잠금 안내, 아니면 "지금 비밀번호가 맞지 않아요"
+                if (e.getErrorCode() == ErrorCode.ACCOUNT_LOCKED) throw e;
+                throw new ApiException(ErrorCode.WRONG_PASSWORD,
+                        Map.of("currentPassword", ErrorCode.WRONG_PASSWORD.getDefaultMessage()));
+            }
+        }
+        if (current.equals(newPassword)) {
+            throw new ApiException(ErrorCode.SAME_PASSWORD,
+                    Map.of("newPassword", ErrorCode.SAME_PASSWORD.getDefaultMessage()));
+        }
+
+        memberMapper.resetFailedLogin(memberId);
+        memberMapper.updatePassword(memberId, passwordEncoder.encode(newPassword));
+        authService.logoutEverywhere(memberId);
+        return authService.issue(memberMapper.findById(memberId));
+    }
+
+    /** 탈퇴: 비밀번호를 한 번 더 확인하고, 상태를 바꾸고 모든 기기의 로그인을 끝낸다 */
+    @Transactional(noRollbackFor = ApiException.class)
+    public void withdraw(Long memberId, String password) {
+        MemberRow member = active(memberId);
+        if (!passwordEncoder.matches(password == null ? "" : password, member.getPasswordHash())) {
+            throw new ApiException(ErrorCode.WRONG_PASSWORD,
+                    Map.of("password", ErrorCode.WRONG_PASSWORD.getDefaultMessage()));
+        }
+        memberMapper.withdraw(memberId);
+        authService.logoutEverywhere(memberId);
+    }
+
+    MemberRow active(Long memberId) {
+        MemberRow member = memberId == null ? null : memberMapper.findById(memberId);
+        if (member == null || !member.isActive()) throw new ApiException(ErrorCode.NOT_FOUND);
+        return member;
+    }
+
+    private static ApiException handleTaken() {
+        return new ApiException(ErrorCode.HANDLE_TAKEN, Map.of("handle", ErrorCode.HANDLE_TAKEN.getDefaultMessage()));
+    }
+}

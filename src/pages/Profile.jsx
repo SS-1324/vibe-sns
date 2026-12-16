@@ -102,6 +102,24 @@ const MenuItem = styled(Link)`
   }
 `
 
+const HeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.layout.space.sm};
+`
+
+const EditLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 ${({ theme }) => theme.layout.space.md};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+  color: ${({ theme }) => theme.colors.text};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  font-weight: 700;
+`
+
 const LogoutButton = styled.button`
   min-height: 44px;
   border: 0;
@@ -161,15 +179,18 @@ function Profile() {
     <>
       <ProfileHeader
         user={me}
-        bio={result.profile?.bio}
+        bio={me.bio ?? result.profile?.bio}
         site={mainSite}
         siteTo={mainSite ? `/sites/${mainSite.id}/edit` : undefined}
         emptyTo="/sites/new"
         badge={<PlanBadge />}
         action={
-          <MenuButton type="button" aria-label="더 보기 메뉴" onClick={() => setMenuOpen(true)}>
-            ⋯
-          </MenuButton>
+          <HeaderActions>
+            <EditLink to="/settings/profile">프로필 편집</EditLink>
+            <MenuButton type="button" aria-label="더 보기 메뉴" onClick={() => setMenuOpen(true)}>
+              ⋯
+            </MenuButton>
+          </HeaderActions>
         }
         extra={
           <ThemeLine

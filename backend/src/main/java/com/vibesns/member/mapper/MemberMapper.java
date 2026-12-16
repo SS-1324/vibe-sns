@@ -22,4 +22,15 @@ public interface MemberMapper {
 
     /** 로그인 성공: 실패 횟수 · 잠금 지우기 */
     void resetFailedLogin(@Param("memberId") Long memberId);
+
+    void updateProfile(@Param("memberId") Long memberId, @Param("name") String name, @Param("bio") String bio);
+
+    void updateHandle(@Param("memberId") Long memberId, @Param("handle") String handle);
+
+    void updatePassword(@Param("memberId") Long memberId, @Param("passwordHash") String passwordHash);
+
+    void updateAvatar(@Param("memberId") Long memberId, @Param("avatarUrl") String avatarUrl);
+
+    /** 탈퇴: 상태만 바꾸고 아이디는 비워(다른 사람이 쓸 수 있게) 개인 정보를 지운다 */
+    void withdraw(@Param("memberId") Long memberId);
 }

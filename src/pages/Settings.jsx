@@ -64,6 +64,7 @@ function Settings() {
       <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>설정</h1>
       <Group>
         <h2>내 계정</h2>
+        <MenuRow to="/settings/profile" icon="profile" title="프로필 편집" desc="이름 · 소개 · 프로필 이미지" />
         <MenuRow to="/settings/account" icon="profile" title="계정" desc={`@${handleOf(me)} · 아이디 · 비밀번호 · 탈퇴`} />
       </Group>
       <Group>

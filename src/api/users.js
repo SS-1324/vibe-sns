@@ -1,6 +1,7 @@
 import users from '../mocks/users.json'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { respond } from './client.js'
+import { getMember } from './members.js'
 
 // 서버 회원(id가 "m-"로 시작)은 mock 목록에 없다. 로그인한 내가 서버 회원이면 목록에 함께 넣는다.
 const isServerMember = (id) => typeof id === 'string' && id.startsWith('m-')
@@ -12,7 +13,16 @@ function withMe(list) {
 
 export const getUsers = () => respond(withMe(users))
 
-export const getUser = (id) => respond(withMe(users).find((u) => u.id === id) ?? null)
+// 서버 회원이면 서버에서 공개 프로필을 받는다. 없거나 서버가 꺼져 있으면 null ("없음" 처리)
+export async function getUser(id) {
+  const found = withMe(users).find((u) => u.id === id)
+  if (found || !isServerMember(id)) return respond(found ?? null)
+  try {
+    return await getMember(id)
+  } catch {
+    return null
+  }
+}
 
 // 데모 로그인에 쓰는 계정
 export const getDemoUser = () => respond(users.find((u) => u.isDemo))

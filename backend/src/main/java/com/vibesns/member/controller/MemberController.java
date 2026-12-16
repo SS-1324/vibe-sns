@@ -1,32 +1,77 @@
 package com.vibesns.member.controller;
 
-import com.vibesns.common.exception.ApiException;
-import com.vibesns.common.exception.ErrorCode;
 import com.vibesns.common.response.ApiResponse;
+import com.vibesns.common.security.RefreshTokenCookie;
+import com.vibesns.member.dto.AuthResponse;
+import com.vibesns.member.dto.HandleChangeRequest;
 import com.vibesns.member.dto.MemberResponse;
-import com.vibesns.member.mapper.MemberMapper;
-import com.vibesns.member.mapper.MemberRow;
+import com.vibesns.member.dto.PasswordChangeRequest;
+import com.vibesns.member.dto.ProfileUpdateRequest;
+import com.vibesns.member.dto.WithdrawRequest;
+import com.vibesns.member.service.IssuedTokens;
+import com.vibesns.member.service.MemberService;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 회원 정보 API (/api/v1/members/**) */
+/** 회원 정보 API (/api/v1/members/**). /me 아래는 로그인 필요, 다른 사람 프로필 조회는 공개 */
 @RestController
 @RequestMapping("/api/v1/members")
 public class MemberController {
 
-    private final MemberMapper memberMapper;
+    private final MemberService memberService;
+    private final RefreshTokenCookie cookie;
 
-    public MemberController(MemberMapper memberMapper) {
-        this.memberMapper = memberMapper;
+    public MemberController(MemberService memberService, RefreshTokenCookie cookie) {
+        this.memberService = memberService;
+        this.cookie = cookie;
     }
 
-    /** 내 정보. 토큰 필터가 넣어 둔 회원 번호로 찾는다 */
     @GetMapping("/me")
     public ApiResponse<MemberResponse> me(@AuthenticationPrincipal Long memberId) {
-        MemberRow member = memberMapper.findById(memberId);
-        if (member == null) throw new ApiException(ErrorCode.NOT_FOUND);
-        return ApiResponse.ok(MemberResponse.from(member));
+        return ApiResponse.ok(memberService.me(memberId));
+    }
+
+    @PatchMapping("/me")
+    public ApiResponse<MemberResponse> updateProfile(@AuthenticationPrincipal Long memberId,
+                                                     @RequestBody ProfileUpdateRequest request) {
+        return ApiResponse.ok(memberService.updateProfile(memberId, request));
+    }
+
+    @PatchMapping("/me/handle")
+    public ApiResponse<MemberResponse> changeHandle(@AuthenticationPrincipal Long memberId,
+                                                    @RequestBody HandleChangeRequest request) {
+        return ApiResponse.ok(memberService.changeHandle(memberId, request.handle()));
+    }
+
+    /** 다른 기기의 로그인은 끝나고, 지금 기기는 새 토큰(본문 + 쿠키)으로 이어진다 */
+    @PatchMapping("/me/password")
+    public ApiResponse<AuthResponse> changePassword(@AuthenticationPrincipal Long memberId,
+                                                    @RequestBody PasswordChangeRequest request,
+                                                    HttpServletResponse response) {
+        IssuedTokens tokens = memberService.changePassword(memberId, request);
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.create(tokens.refreshToken()));
+        return ApiResponse.ok(tokens.body());
+    }
+
+    // 본문(비밀번호)을 보내야 해서 DELETE 대신 POST를 쓴다
+    @PostMapping("/me/withdraw")
+    public ApiResponse<Void> withdraw(@AuthenticationPrincipal Long memberId, @RequestBody WithdrawRequest request,
+                                      HttpServletResponse response) {
+        memberService.withdraw(memberId, request.password());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.clear());
+        return ApiResponse.ok();
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<MemberResponse> profile(@PathVariable String id) {
+        return ApiResponse.ok(memberService.profile(id));
     }
 }

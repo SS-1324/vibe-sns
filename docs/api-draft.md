@@ -63,3 +63,17 @@
 | REFRESH_INVALID | 401 | 로그인 정보를 지우고 로그인 화면으로 |
 | LOGIN_FAILED | 401 | 안내 문구 |
 | ACCOUNT_LOCKED | 423 | 안내 문구 |
+
+## 마이페이지 (T38)
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| PATCH | `/members/me` | 필요 | 본문 `{ name, bio }` → 바뀐 내 정보. 이름 1~30자, 소개 160자까지 (빈 소개는 지움) |
+| PATCH | `/members/me/handle` | 필요 | 본문 `{ handle }` → 바뀐 내 정보. `id`는 그대로 |
+| PATCH | `/members/me/password` | 필요 | 본문 `{ currentPassword, newPassword }` → 새 `{ accessToken, member }` + 새 쿠키 |
+| POST | `/members/me/withdraw` | 필요 | 본문 `{ password }`. 탈퇴 후 쿠키를 지운다 |
+| GET | `/members/{id}` | 공개 | 다른 사람 프로필 (`id`는 `m-12` 모양). 탈퇴한 회원 · 없는 회원은 404 |
+
+- 아이디 변경 오류: `INVALID_INPUT` · `HANDLE_TAKEN`(409) · `SAME_HANDLE`(400), 모두 `fieldErrors.handle`
+- 비밀번호 변경: 지금 비밀번호가 틀리면 `WRONG_PASSWORD`(400, `fieldErrors.currentPassword`). 틀린 횟수는 로그인 실패와 함께 세어 5번이면 `ACCOUNT_LOCKED`. 새 비밀번호가 같으면 `SAME_PASSWORD`. 성공하면 **이 회원의 모든 refresh token을 지우고** 지금 기기에만 새 토큰을 준다 (다른 기기는 다음 재발급 때 로그아웃).
+- 탈퇴: 비밀번호를 한 번 더 확인한다 (`WRONG_PASSWORD`, `fieldErrors.password`). 상태를 `WITHDRAWN`으로 바꾸고, 아이디는 비워 다른 사람이 쓸 수 있게 하고, 이름 · 소개 · 사진을 지우고, 모든 refresh token을 지운다. 남은 access token도 토큰 필터가 막는다.

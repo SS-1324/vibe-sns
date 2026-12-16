@@ -36,4 +36,27 @@
     <update id="resetFailedLogin">
         UPDATE members SET failed_login_count = 0, locked_until = NULL WHERE member_id = #{memberId}
     </update>
+
+    <update id="updateProfile">
+        UPDATE members SET name = #{name}, bio = #{bio}, updated_at = CURRENT_TIMESTAMP WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updateHandle">
+        UPDATE members SET handle = #{handle}, updated_at = CURRENT_TIMESTAMP WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE members SET password_hash = #{passwordHash}, updated_at = CURRENT_TIMESTAMP WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updateAvatar">
+        UPDATE members SET avatar_url = #{avatarUrl}, updated_at = CURRENT_TIMESTAMP WHERE member_id = #{memberId}
+    </update>
+
+    <update id="withdraw">
+        UPDATE members
+        SET status = 'WITHDRAWN', handle = NULL, name = '탈퇴한 사용자', bio = NULL, avatar_url = NULL,
+            withdrawn_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{memberId}
+    </update>
 </mapper>

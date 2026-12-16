@@ -21,6 +21,7 @@ import FollowList from './pages/FollowList.jsx'
 import Messages from './pages/Messages.jsx'
 import Chat from './pages/Chat.jsx'
 import Settings from './pages/Settings.jsx'
+import SettingsProfile from './pages/settings/SettingsProfile.jsx'
 import SettingsAccount from './pages/settings/SettingsAccount.jsx'
 import SettingsNotifications from './pages/settings/SettingsNotifications.jsx'
 import SettingsAccessibility from './pages/settings/SettingsAccessibility.jsx'
@@ -60,6 +61,7 @@ function App() {
             <Route path="/messages" element={<Messages />} />
             <Route path="/messages/:userId" element={<Chat />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/profile" element={<SettingsProfile />} />
             <Route path="/settings/account" element={<SettingsAccount />} />
             <Route path="/settings/notifications" element={<SettingsNotifications />} />
             <Route path="/settings/accessibility" element={<SettingsAccessibility />} />

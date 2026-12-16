@@ -19,6 +19,9 @@ public enum ErrorCode {
 
     // 회원
     HANDLE_TAKEN(HttpStatus.CONFLICT, "이미 쓰는 아이디예요."),
+    SAME_HANDLE(HttpStatus.BAD_REQUEST, "지금 쓰는 아이디와 같아요."),
+    WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "지금 비밀번호가 맞지 않아요."),
+    SAME_PASSWORD(HttpStatus.BAD_REQUEST, "지금 비밀번호와 다른 비밀번호를 써 주세요."),
 
     // 공통
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력한 내용을 확인해 주세요."),
