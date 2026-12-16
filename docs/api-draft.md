@@ -173,3 +173,30 @@
 - `type`: `like` · `repost` · `quote` · `follow`. 끌 수 있는 종류에는 데모용 `theme_sale` · `theme_review`도 있다
 - `target`: 좋아요 · 리포스트는 그 글, 인용은 새로 쓴 인용 글, 팔로우는 `{ "type": "user", "id": 보낸 사람 }`
 - 만들어지는 때: 다른 사람이 내 글에 좋아요 · 리포스트 · 인용하거나 나를 팔로우할 때 (자기 자신은 제외, 같은 일을 두 번 해도 하나). 취소하면 지운다
+
+## 테마 · 템플릿 · 요금제 (T46)
+
+결제는 가짜다. 돈은 오가지 않고, 무엇을 얼마에 어떤 방법(예시)으로 샀는지만 `payments`에 남는다. 카드 번호 같은 결제 정보는 받지도 저장하지도 않는다.
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/themes?category=&sort=` | 공개 | 마켓: 심사를 통과한 테마만. `category`: `all` · `official` · `creator` · `free` · `paid`, `sort`: `popular`(판매 수) · `newest` |
+| GET | `/themes?creator={id}` | 공개 | 그 사람이 만든 테마. 심사 대기 · 반려는 본인에게만 (반려 사유 `rejectReason` 포함) |
+| GET | `/themes/{id}` | 공개 | 테마 하나. 심사를 통과하지 않은 테마는 만든 사람이 아니면 404 |
+| GET | `/templates`, `/templates/{id}` | 공개 | 웹사이트 템플릿 4종 (`tier`: `free` · `premium`) |
+| GET | `/plans` | 공개 | 요금제 표 (`isExample: true`, 무료 사이트 1개 · 프리미엄 5개) |
+| GET | `/members/me/themes` | 필요 | 내 요금제 · 받은 테마 · 적용 테마 (아래 모양) |
+| POST | `/members/me/themes/{id}` | 필요 | 받기. 유료면 본문 `{ method }` 필요 (`card` · `easy` · `phone`). 이미 받았으면 그대로 |
+| PUT | `/members/me/applied-theme` | 필요 | 본문 `{ themeId }`. 받은 테마만 (`THEME_NOT_OWNED` 403). `null`이면 기본 테마 |
+| POST | `/members/me/plan/premium` | 필요 | 프리미엄 시작. 본문 `{ method }` |
+| DELETE | `/members/me/plan/premium` | 필요 | 시연용: 무료로 되돌리기 |
+
+**내 테마 모양** (`/members/me/...`의 응답은 모두 이 모양)
+```json
+{ "plan": "premium", "ownedIds": ["bunny-milk"], "appliedId": "bunny-milk", "appliedName": "토끼 우유",
+  "appliedDesign": { "colors": { "point": "#FF6F91", "...": "..." }, "...": "..." } }
+```
+- 기본 테마면 `appliedId: "default"`, `appliedDesign: null`
+- **디자인 안전 검사**: 서버는 테마 디자인을 내보낼 때마다 화면 `sanitizeDesign`과 같은 규칙으로 거른다 (색은 `#RRGGBB`, 폰트 이름은 글자 · 숫자 · 공백 · 쉼표 · 따옴표 · 하이픈, 이미지는 `/mock/…` 경로만, 아이콘 모양은 세 가지). 규칙에 맞지 않는 값은 기본 테마 값으로 바꾼다
+- 판매 수 `sales` = 예시 숫자 + 실제로 받은 사람 수
+- 탈퇴하면 받은 테마 · 결제 기록을 지우고 요금제를 무료로 돌린다

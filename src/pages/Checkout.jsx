@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
+import { upgradePlan } from '../api/myThemes.js'
 import { getPlans } from '../api/plans.js'
 import BackBar from '../components/BackBar.jsx'
 import Button from '../components/Button.jsx'
@@ -177,7 +178,6 @@ const won = (n) => `${n.toLocaleString('ko-KR')}원`
 function Checkout() {
   const navigate = useNavigate()
   const plan = usePlanStore((s) => s.plan)
-  const upgrade = usePlanStore((s) => s.upgrade)
   const [data, setData] = useState(null)
   const [method, setMethod] = useState('card')
   const [done, setDone] = useState(false)
@@ -194,9 +194,21 @@ function Checkout() {
 
   const premium = data?.plans.find((p) => p.id === 'premium')
 
-  const pay = () => {
-    upgrade()
-    setDone(true)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  // 가짜 결제: 돈은 오가지 않고, 서버 로그인이면 결제 기록만 남는다
+  const pay = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await upgradePlan(method)
+      setDone(true)
+    } catch (err) {
+      setError(err.fieldErrors?.method ?? err.message)
+    }
+    setBusy(false)
   }
 
   if (done) {
@@ -292,8 +304,9 @@ function Checkout() {
           발표용 프로토타입이라 카드 번호 같은 결제 정보는 받지 않고, 실제 결제도 이루어지지 않아요.
         </Notice>
 
-        <Button type="button" onClick={pay} disabled={!premium}>
-          {premium ? `${won(premium.price)} 결제하기` : '결제하기'}
+        {error && <Notice role="alert">{error}</Notice>}
+        <Button type="button" onClick={pay} disabled={!premium || busy}>
+          {busy ? '결제하는 중…' : premium ? `${won(premium.price)} 결제하기` : '결제하기'}
         </Button>
       </Page>
     </>

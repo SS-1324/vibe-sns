@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
+import { applyTheme } from '../api/myThemes.js'
 import { getThemesByIds } from '../api/themes.js'
 import BackBar from '../components/BackBar.jsx'
 import Button from '../components/Button.jsx'
@@ -161,7 +162,6 @@ function MyThemes() {
   const appliedId = useThemeStore((s) => s.appliedId)
   const appliedName = useThemeStore((s) => s.appliedName)
   const appliedDesign = useThemeStore((s) => s.appliedDesign)
-  const { apply, resetToDefault } = useThemeStore.getState()
 
   const idsKey = ownedIds.join(',')
   const [result, setResult] = useState({ key: null, themes: [] })
@@ -182,20 +182,17 @@ function MyThemes() {
   const isDefault = appliedId === defaultTheme.id
   const items = [DEFAULT_ITEM, ...result.themes]
 
-  const handleApply = (theme) => {
-    if (theme.id === defaultTheme.id) {
-      resetToDefault()
-      setToast('기본 테마로 되돌렸어요')
-    } else {
-      apply(theme)
-      setToast(`'${theme.name}' 테마를 적용했어요`)
+  // 적용 · 기본으로 되돌리기. 실패하면 안내만 띄운다
+  const handleApply = async (theme) => {
+    try {
+      await applyTheme(theme)
+      setToast(theme.id === defaultTheme.id ? '기본 테마로 되돌렸어요' : `'${theme.name}' 테마를 적용했어요`)
+    } catch (error) {
+      setToast(error.message)
     }
   }
 
-  const handleReset = () => {
-    resetToDefault()
-    setToast('기본 테마로 되돌렸어요')
-  }
+  const handleReset = () => handleApply(defaultTheme)
 
   return (
     <Page>

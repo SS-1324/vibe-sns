@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
+import { acquireTheme, applyTheme } from '../api/myThemes.js'
 import { getTheme } from '../api/themes.js'
 import { getUser } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
@@ -218,7 +219,7 @@ function ThemeDetail() {
   const appliedId = useThemeStore((s) => s.appliedId)
   const previewId = useThemeStore((s) => s.previewId)
   const owned = useThemeStore((s) => s.ownedIds.includes(id))
-  const { acquire, apply, startPreview, endPreview } = useThemeStore.getState()
+  const { startPreview, endPreview } = useThemeStore.getState()
 
   useEffect(() => {
     let ignore = false
@@ -271,19 +272,24 @@ function ThemeDetail() {
       setConfirmOpen(true)
       return
     }
-    acquire(theme.id)
-    setToast('보관함에 담았어요')
+    run(() => acquireTheme(theme), '보관함에 담았어요')
   }
 
   const handleBuy = () => {
-    acquire(theme.id)
     setConfirmOpen(false)
-    setToast('구매 완료! 보관함에 담았어요')
+    run(() => acquireTheme(theme, 'card'), '구매 완료! 보관함에 담았어요')
   }
 
-  const handleApply = () => {
-    apply(theme)
-    setToast(`'${theme.name}' 테마를 적용했어요`)
+  const handleApply = () => run(() => applyTheme(theme), `'${theme.name}' 테마를 적용했어요`)
+
+  // 받기 · 구매 · 적용: 실패하면 안내만 띄운다 (서버가 꺼졌거나 권한이 없음)
+  async function run(job, okText) {
+    try {
+      await job()
+      setToast(okText)
+    } catch (error) {
+      setToast(error.message)
+    }
   }
 
   // 주 버튼: 받기/구매 → 적용하기 → 적용 중

@@ -26,6 +26,9 @@ public enum ErrorCode {
     // 팔로우
     SELF_FOLLOW(HttpStatus.BAD_REQUEST, "자기 자신은 팔로우할 수 없어요."),
 
+    // 테마 · 요금제
+    THEME_NOT_OWNED(HttpStatus.FORBIDDEN, "받은 테마만 적용할 수 있어요."),
+
     // 이미지
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "올릴 수 없는 사진이에요."),
 

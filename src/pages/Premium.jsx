@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
+import { downgradePlan } from '../api/myThemes.js'
 import { getPlans } from '../api/plans.js'
 import BackBar from '../components/BackBar.jsx'
 import Button from '../components/Button.jsx'
@@ -144,7 +145,6 @@ const won = (n) => `${n.toLocaleString('ko-KR')}원`
 function Premium() {
   const navigate = useNavigate()
   const plan = usePlanStore((s) => s.plan)
-  const resetPlan = usePlanStore((s) => s.resetPlan)
   const [data, setData] = useState(null)
 
   useEffect(() => {
@@ -210,7 +210,7 @@ function Premium() {
               <Link to="/sites/new">템플릿 4종 보러 가기</Link>
             </Active>
             {/* 시연을 처음부터 다시 하기 위한 버튼 */}
-            <DemoReset type="button" onClick={resetPlan}>
+            <DemoReset type="button" onClick={() => downgradePlan().catch(() => {})}>
               시연용: 무료로 되돌리기
             </DemoReset>
           </>

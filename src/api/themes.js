@@ -1,5 +1,10 @@
 import themes from '../mocks/themes.json'
 import { respond, respondOne } from './client.js'
+import { request } from './http.js'
+import { isServerMode } from './mode.js'
+
+// 테마 목록 (마켓 · 상세 · 판매자 · 보관함). 서버 로그인이면 서버, 아니면 mock.
+// 디자인 값은 서버도 안전 검사를 하고, 화면에 입힐 때 sanitizeDesign을 한 번 더 거친다.
 
 // 마켓 카테고리 (PRD S6)
 export const THEME_CATEGORIES = [
@@ -24,20 +29,34 @@ const sorters = {
 }
 
 // 마켓에는 심사를 통과한 테마만 보인다.
-export const getMarketThemes = ({ category = 'all', sort = 'popular' } = {}) =>
-  respond(
+export function getMarketThemes({ category = 'all', sort = 'popular' } = {}) {
+  if (isServerMode()) return request(`/themes?${new URLSearchParams({ category, sort })}`)
+  return respond(
     themes
       .filter((t) => t.status === 'approved')
       .filter(inCategory[category])
       .sort(sorters[sort]),
   )
+}
 
-export const getTheme = (id) => respondOne(themes, id)
+// 없으면 null
+export async function getTheme(id) {
+  if (!isServerMode()) return respondOne(themes, id)
+  try {
+    return await request(`/themes/${encodeURIComponent(id)}`)
+  } catch {
+    return null
+  }
+}
 
-// 판매자 대시보드: 내가 올린 테마 (심사 대기·반려 포함)
-export const getThemesByCreator = (creatorId) =>
-  respond(themes.filter((t) => t.creatorId === creatorId))
+// 판매자 대시보드: 그 사람이 올린 테마 (심사 대기 · 반려는 자기 것만)
+export function getThemesByCreator(creatorId) {
+  if (isServerMode()) return request(`/themes?${new URLSearchParams({ creator: creatorId })}`)
+  return respond(themes.filter((t) => t.creatorId === creatorId))
+}
 
 // 보관함: 받은 테마 id 목록 → 테마 목록 (받은 순서 유지)
-export const getThemesByIds = (ids) =>
-  respond(ids.map((id) => themes.find((t) => t.id === id)).filter(Boolean))
+export async function getThemesByIds(ids) {
+  const list = isServerMode() ? await getMarketThemes() : await respond(themes)
+  return ids.map((id) => list.find((t) => t.id === id)).filter(Boolean)
+}

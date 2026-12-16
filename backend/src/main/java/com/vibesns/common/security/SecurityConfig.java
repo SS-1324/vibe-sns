@@ -51,6 +51,9 @@ public class SecurityConfig {
                         // 글 · 피드 조회
                         .requestMatchers(HttpMethod.GET, "/api/v1/posts/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/follows").permitAll()
+                        // 테마 마켓 · 템플릿 · 요금제 표
+                        .requestMatchers(HttpMethod.GET, "/api/v1/themes", "/api/v1/themes/*", "/api/v1/templates",
+                                "/api/v1/templates/*", "/api/v1/plans").permitAll()
                         // 다른 사람 프로필 조회 (단, 내 정보 /members/me는 로그인 필요)
                         .requestMatchers(HttpMethod.GET, "/api/v1/members/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/members", "/api/v1/members/*").permitAll()

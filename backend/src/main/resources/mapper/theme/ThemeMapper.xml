@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibesns.theme.mapper.ThemeMapper">
+
+    <sql id="themeColumns">
+        SELECT t.theme_id, t.name, t.creator_id, m.example_key AS creator_key, t.official, t.price,
+               t.seed_sales + (SELECT COUNT(*) FROM owned_themes o WHERE o.theme_id = t.theme_id) AS sales,
+               t.status, t.reject_reason, t.description, t.design_json, t.created_at
+        FROM themes t
+        LEFT JOIN members m ON m.member_id = t.creator_id
+    </sql>
+
+    <select id="findThemes" resultType="com.vibesns.theme.mapper.ThemeRow">
+        <include refid="themeColumns"/>
+        <where>
+            <if test="status != null">t.status = #{status}</if>
+            <if test="creatorId != null">AND t.creator_id = #{creatorId}</if>
+        </where>
+        ORDER BY t.created_at DESC, t.theme_id
+    </select>
+
+    <select id="findTheme" resultType="com.vibesns.theme.mapper.ThemeRow">
+        <include refid="themeColumns"/>
+        WHERE t.theme_id = #{themeId}
+    </select>
+
+    <select id="findTemplates" resultType="com.vibesns.theme.mapper.TemplateRow">
+        SELECT template_id, name, kind, thumbnail, tier, description FROM templates ORDER BY sort_order
+    </select>
+
+    <select id="findTemplate" resultType="com.vibesns.theme.mapper.TemplateRow">
+        SELECT template_id, name, kind, thumbnail, tier, description FROM templates WHERE template_id = #{templateId}
+    </select>
+
+    <select id="findOwnedIds" resultType="string">
+        SELECT theme_id FROM owned_themes WHERE member_id = #{memberId} ORDER BY acquired_at, theme_id
+    </select>
+
+    <select id="owns" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM owned_themes WHERE member_id = #{memberId} AND theme_id = #{themeId}
+    </select>
+
+    <insert id="insertOwned">
+        INSERT INTO owned_themes (member_id, theme_id) VALUES (#{memberId}, #{themeId})
+    </insert>
+
+    <select id="findPlan" resultType="string">
+        SELECT plan FROM members WHERE member_id = #{memberId}
+    </select>
+
+    <update id="updatePlan">
+        UPDATE members SET plan = #{plan} WHERE member_id = #{memberId}
+    </update>
+
+    <select id="findAppliedThemeId" resultType="string">
+        SELECT applied_theme_id FROM members WHERE member_id = #{memberId}
+    </select>
+
+    <update id="updateAppliedTheme">
+        UPDATE members SET applied_theme_id = #{themeId} WHERE member_id = #{memberId}
+    </update>
+
+    <insert id="insertPayment">
+        INSERT INTO payments (member_id, item_type, item_id, amount, method)
+        VALUES (#{memberId}, #{itemType}, #{itemId}, #{amount}, #{method})
+    </insert>
+
+    <delete id="deleteOwnedOf">
+        DELETE FROM owned_themes WHERE member_id = #{memberId}
+    </delete>
+
+    <delete id="deletePaymentsOf">
+        DELETE FROM payments WHERE member_id = #{memberId}
+    </delete>
+</mapper>
