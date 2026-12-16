@@ -4,28 +4,29 @@ import { loadTimeline } from '../api/posts.js'
 import { getUsers } from '../api/users.js'
 
 // 피드 · 프로필 공통: 글 + 리포스트를 불러와 한 줄로 섞고, 다음 쪽을 이어 불러온다.
-// author가 있으면 그 사람의 글 · 리포스트만. 저장 방식(서버 · 데모)은 api가 정한다.
+// author가 있으면 그 사람의 글 · 리포스트만, following이면 나 + 내가 팔로우한 사람 것만.
+// 저장 방식(서버 · 데모)은 api가 정한다.
 // 돌려주는 값: { key, items, users, nextCursor, serverError, loadMore, loadingMore }
-export function useTimeline({ author } = {}) {
-  const key = author ?? 'all'
+export function useTimeline({ author, following = false } = {}) {
+  const key = `${author ?? 'all'}|${following}`
   const [state, setState] = useState({ key: null, posts: [], reposts: [], pool: [], users: {}, nextCursor: null, serverError: '' })
   const [loadingMore, setLoadingMore] = useState(false)
 
   useEffect(() => {
     let ignore = false
     // 글을 먼저 받아야 글쓴이가 사용자 목록에 들어간다
-    loadTimeline({ author }).then(async (timeline) => {
+    loadTimeline({ author, following }).then(async (timeline) => {
       const list = await getUsers()
       if (!ignore) setState({ key, ...timeline, users: Object.fromEntries(list.map((u) => [u.id, u])) })
     })
     return () => {
       ignore = true
     }
-  }, [author, key])
+  }, [author, following, key])
 
   const loadMore = useCallback(async () => {
     setLoadingMore(true)
-    const next = await loadTimeline({ author, cursor: state.nextCursor })
+    const next = await loadTimeline({ author, following, cursor: state.nextCursor })
     const list = await getUsers()
     setState((prev) => ({
       ...prev,
@@ -38,7 +39,7 @@ export function useTimeline({ author } = {}) {
       users: Object.fromEntries(list.map((u) => [u.id, u])),
     }))
     setLoadingMore(false)
-  }, [author, state.nextCursor])
+  }, [author, following, state.nextCursor])
 
   const loaded = state.key === key
   return {

@@ -23,6 +23,9 @@ public enum ErrorCode {
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "지금 비밀번호가 맞지 않아요."),
     SAME_PASSWORD(HttpStatus.BAD_REQUEST, "지금 비밀번호와 다른 비밀번호를 써 주세요."),
 
+    // 팔로우
+    SELF_FOLLOW(HttpStatus.BAD_REQUEST, "자기 자신은 팔로우할 수 없어요."),
+
     // 이미지
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "올릴 수 없는 사진이에요."),
 

@@ -45,8 +45,9 @@ public class PostController {
     public ApiResponse<FeedResponse> feed(@AuthenticationPrincipal Long memberId,
                                           @RequestParam(required = false) String cursor,
                                           @RequestParam(required = false) Integer size,
-                                          @RequestParam(required = false) String author) {
-        return ApiResponse.ok(postService.feed(cursor, size, author, memberId));
+                                          @RequestParam(required = false) String author,
+                                          @RequestParam(defaultValue = "false") boolean following) {
+        return ApiResponse.ok(postService.feed(cursor, size, author, following, memberId));
     }
 
     @GetMapping("/search")

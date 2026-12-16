@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import styled from 'styled-components'
 import { useFollows } from '../hooks/useFollows.js'
-import { useFollowStore } from '../store/useFollowStore.js'
+import { setFollow } from '../api/follows.js'
 import BottomSheet from './BottomSheet.jsx'
 
 // 팔로우 버튼: 팔로우 / 맞팔로우(상대가 나를 팔로우 중) / 팔로잉.
@@ -52,9 +52,20 @@ const stop = (e) => e.stopPropagation()
 
 function FollowButton({ userId, name, small = false }) {
   const f = useFollows()
-  const follow = useFollowStore((s) => s.follow)
-  const unfollow = useFollowStore((s) => s.unfollow)
   const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  // 실패하면 그대로 둔다 (서버가 꺼졌거나 로그인이 끝남)
+  const change = async (on) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await setFollow(userId, on)
+    } catch {
+      // 버튼은 바뀌지 않는다
+    }
+    setBusy(false)
+  }
 
   if (!f.ready || userId === f.meId) return null
   const on = f.isFollowing(userId)
@@ -67,11 +78,12 @@ function FollowButton({ userId, name, small = false }) {
         $on={on}
         $small={small}
         aria-pressed={on}
+        aria-busy={busy}
         aria-label={`${name ?? userId}님 ${label}`}
         onClick={(e) => {
           e.preventDefault() // 링크 안에 있을 때 이동하지 않게
           if (on) setAsking(true)
-          else follow(userId)
+          else change(true)
         }}
       >
         {label}
@@ -87,7 +99,7 @@ function FollowButton({ userId, name, small = false }) {
             <button
               type="button"
               onClick={() => {
-                unfollow(userId)
+                change(false)
                 setAsking(false)
               }}
             >

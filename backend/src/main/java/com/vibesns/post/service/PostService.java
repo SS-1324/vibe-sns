@@ -89,10 +89,17 @@ public class PostService {
 
     /** 피드 한 쪽. actor가 있으면 그 사람의 글 · 리포스트만 (프로필용) */
     public FeedResponse feed(String cursor, Integer size, String actor, Long viewerId) {
+        return feed(cursor, size, actor, false, viewerId);
+    }
+
+    /** following이 true면 나 + 내가 팔로우한 사람의 글 · 리포스트만 (로그인 필요) */
+    public FeedResponse feed(String cursor, Integer size, String actor, boolean following, Long viewerId) {
+        if (following && viewerId == null) throw new ApiException(ErrorCode.AUTH_REQUIRED);
         int limit = size == null ? DEFAULT_PAGE : Math.max(1, Math.min(size, MAX_PAGE));
         Long actorId = actor == null || actor.isBlank() ? null : publicIds.memberId(actor);
+        Long followerId = following ? viewerId : null;
         // 한 칸 더 불러와서 다음 쪽이 있는지 본다
-        List<ActivityRow> rows = postMapper.findActivities(FeedCursor.decode(cursor), actorId, limit + 1);
+        List<ActivityRow> rows = postMapper.findActivities(FeedCursor.decode(cursor), actorId, followerId, limit + 1);
         boolean hasMore = rows.size() > limit;
         if (hasMore) rows = rows.subList(0, limit);
 

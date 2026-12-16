@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibesns.follow.mapper.FollowMapper">
+
+    <select id="findAll" resultType="com.vibesns.follow.mapper.FollowRow">
+        SELECT f.follower_id, fm.example_key AS follower_key, f.followee_id, tm.example_key AS followee_key
+        FROM follows f
+        JOIN members fm ON fm.member_id = f.follower_id AND fm.status IN ('ACTIVE', 'EXAMPLE')
+        JOIN members tm ON tm.member_id = f.followee_id AND tm.status IN ('ACTIVE', 'EXAMPLE')
+        ORDER BY f.created_at, f.follower_id, f.followee_id
+        LIMIT #{limit}
+    </select>
+
+    <select id="exists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM follows WHERE follower_id = #{followerId} AND followee_id = #{followeeId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO follows (follower_id, followee_id) VALUES (#{followerId}, #{followeeId})
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM follows WHERE follower_id = #{followerId} AND followee_id = #{followeeId}
+    </delete>
+
+    <select id="countFollowers" resultType="int">
+        SELECT COUNT(*)
+        FROM follows f
+        JOIN members m ON m.member_id = f.follower_id AND m.status IN ('ACTIVE', 'EXAMPLE')
+        WHERE f.followee_id = #{followeeId}
+    </select>
+
+    <delete id="deleteAllOf">
+        DELETE FROM follows WHERE follower_id = #{memberId} OR followee_id = #{memberId}
+    </delete>
+</mapper>

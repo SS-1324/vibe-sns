@@ -23,6 +23,7 @@ public interface PostMapper {
      * cursor가 있으면 그 칸 "다음"부터 (같은 시각이 여러 개여도 빠지거나 겹치지 않게 네 값을 함께 비교한다).
      */
     List<ActivityRow> findActivities(@Param("cursor") ActivityRow cursor, @Param("actorId") Long actorId,
+                                     @Param("followerId") Long followerId,
                                      @Param("limit") int limit);
 
     Long findIdByExampleKey(@Param("exampleKey") String exampleKey);

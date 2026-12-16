@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/useAuthStore.js'
 import { usePostStore } from '../store/usePostStore.js'
 import { respond } from './client.js'
 import { request } from './http.js'
+import { getFollows } from './follows.js'
 import { isServerMode } from './mode.js'
 import { rememberMembers } from './users.js'
 
@@ -32,10 +33,11 @@ function demoReposts() {
 // ── 서버 ──
 // 서버 피드 한 쪽 → 화면 모양
 // posts: 이 쪽에서 "글을 쓴" 항목의 글, reposts: [{ userId, postId, createdAt }], pool: 이 쪽이 가리키는 모든 글
-async function getServerPage({ cursor, author } = {}) {
+async function getServerPage({ cursor, author, following } = {}) {
   const query = new URLSearchParams({ size: '20' })
   if (cursor) query.set('cursor', cursor)
   if (author) query.set('author', author)
+  if (following) query.set('following', 'true')
   const data = await request(`/posts/feed?${query}`)
   rememberMembers([...data.posts.map((p) => p.author), ...data.members])
   const byId = new Map(data.posts.map((p) => [p.id, p]))
@@ -53,21 +55,27 @@ async function getServerPage({ cursor, author } = {}) {
  * 피드 · 프로필에 보여 줄 글과 리포스트 → { posts, reposts, pool, nextCursor, serverError }
  * - cursor: 다음 쪽 (서버만. 데모는 한 번에 전부)
  * - author: 그 사람의 글 · 리포스트만
+ * - following: 나 + 내가 팔로우한 사람이 쓰거나 리포스트한 것만 (홈 "팔로잉" 탭)
  * 서버에 닿지 못하면 빈 목록과 안내 문구(serverError)를 돌려준다 (화면은 멈추지 않는다).
  */
-export async function loadTimeline({ cursor, author } = {}) {
+export async function loadTimeline({ cursor, author, following = false } = {}) {
   if (!isServerMode()) {
     const list = demoPosts()
+    const meId = me()?.id
+    const shown = following
+      ? new Set([meId, ...(await getFollows()).filter((e) => e.from === meId).map((e) => e.to)])
+      : null
+    const ok = (actor) => (!author || actor === author) && (!shown || shown.has(actor))
     return respond({
-      posts: list.filter((p) => !author || p.authorId === author),
-      reposts: demoReposts().filter((r) => !author || r.userId === author),
+      posts: list.filter((p) => ok(p.authorId)),
+      reposts: demoReposts().filter((r) => ok(r.userId)),
       pool: list,
       nextCursor: null,
       serverError: '',
     })
   }
   try {
-    return { ...(await getServerPage({ cursor, author })), serverError: '' }
+    return { ...(await getServerPage({ cursor, author, following })), serverError: '' }
   } catch (error) {
     return { posts: [], reposts: [], pool: [], nextCursor: null, serverError: error.message }
   }

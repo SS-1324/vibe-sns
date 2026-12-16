@@ -105,7 +105,7 @@
 | 방식 | 주소 | 로그인 | 설명 |
 |---|---|---|---|
 | POST | `/posts` | 필요 | multipart: `text`(선택, 200자), `quoteOf`(선택), `images`(0~10장) → 201 + 새 글 |
-| GET | `/posts/feed?cursor=&size=&author=` | 공개 | 글과 리포스트를 최신순으로 섞은 한 쪽 (기본 20칸, 최대 50). `author=m-3`이면 그 사람 것만 |
+| GET | `/posts/feed?cursor=&size=&author=&following=` | 공개 | 글과 리포스트를 최신순으로 섞은 한 쪽 (기본 20칸, 최대 50). `author=m-3`이면 그 사람 것만. `following=true`면 나 + 내가 팔로우한 사람 것만 (로그인 필요, 없으면 401) |
 | GET | `/posts/{id}` | 공개 | 글 하나. 없거나 탈퇴한 회원의 글이면 404 |
 | GET | `/posts/search?q=` | 공개 | 글자에 검색어가 들어 있는 글, 최근 50개까지 (대소문자 무시, `%` · `_`는 글자 그대로). 빈 검색어는 빈 목록, 50자 초과는 `INVALID_INPUT`(`fieldErrors.q`) (T43) |
 | PUT · DELETE | `/posts/{id}/like` | 필요 | 좋아요 누르기 · 취소 → `{ count, active }` |
@@ -141,3 +141,14 @@
 **좋아요 · 리포스트**
 - 기본 키 (글, 회원)로 한 사람이 한 번만 저장된다. 이미 누른 상태에서 다시 PUT해도 숫자는 그대로 (멱등).
 - 없는 글 → 404, 로그인 안 함 → 401
+
+## 팔로우 (T44)
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/follows` | 공개 | 보이는 회원끼리의 팔로우 전체 `[{ from, to }]` (오래된 것부터, 최대 5000개). id는 `m-12` 또는 예시 이름표 |
+| PUT | `/follows/{id}` | 필요 | 팔로우 → `{ following: true, followers }`. 이미 팔로우 중이어도 한 번만 센다 |
+| DELETE | `/follows/{id}` | 필요 | 팔로우 취소 → `{ following: false, followers }` |
+
+- 자기 자신: `SELF_FOLLOW`(400, `fieldErrors.userId`). 없거나 탈퇴한 회원: 404
+- 탈퇴하면 그 회원이 하거나 받은 팔로우를 모두 지운다

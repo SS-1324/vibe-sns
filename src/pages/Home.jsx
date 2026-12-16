@@ -125,7 +125,7 @@ function Home() {
   const onlyFollowing = params.get('feed') === 'following'
   const follows = useFollows()
   const me = useAuthStore((s) => s.user)
-  const timeline = useTimeline()
+  const timeline = useTimeline({ following: onlyFollowing })
   const feed = timeline.loaded ? timeline : null
   const users = timeline.users
   // 글쓰기에서 넘어올 때 전달된 안내 문구 ("게시했어요")
@@ -137,10 +137,8 @@ function Home() {
     if (location.state?.toast) navigate('.', { replace: true, state: null })
   }, [location.state, navigate])
 
-  const all = timeline.items
-  // 팔로잉 탭: 글쓴이 또는 리포스트한 사람이 나이거나 내가 팔로우한 사람인 항목만
-  const visible = new Set([me.id, ...follows.followingOf(me.id)])
-  const items = onlyFollowing ? all.filter((it) => visible.has(it.repostedBy ?? it.post.authorId)) : all
+  // 팔로잉 탭: 나 + 내가 팔로우한 사람이 쓰거나 리포스트한 것 (거르는 일은 api가 한다)
+  const items = timeline.items
 
   return (
     <>
@@ -191,7 +189,7 @@ function Home() {
         />
       ))}
 
-      {!onlyFollowing && <MoreButton timeline={timeline} />}
+      <MoreButton timeline={timeline} />
 
       <Fab to="/compose" aria-label="새 글 쓰기" $image={Boolean(theme.composeButton)}>
         {theme.composeButton ? <img src={theme.composeButton} alt="" /> : <Icon name="create" size={26} />}

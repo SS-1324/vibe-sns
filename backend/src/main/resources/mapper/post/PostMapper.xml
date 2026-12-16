@@ -55,6 +55,11 @@
         ) a
         <where>
             <if test="actorId != null">actor_id = #{actorId}</if>
+            <!-- 팔로잉 탭: 나 + 내가 팔로우한 사람이 쓰거나 리포스트한 것 -->
+            <if test="followerId != null">
+                AND (actor_id = #{followerId}
+                    OR actor_id IN (SELECT followee_id FROM follows WHERE follower_id = #{followerId}))
+            </if>
             <if test="cursor != null">
                 AND (act_at &lt; #{cursor.actAt}
                     OR (act_at = #{cursor.actAt} AND (kind &lt; #{cursor.kind}
