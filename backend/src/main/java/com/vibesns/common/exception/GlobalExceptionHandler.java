@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -48,6 +49,13 @@ public class GlobalExceptionHandler {
     })
     public ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception e) {
         return respond(ErrorCode.INVALID_INPUT);
+    }
+
+    // 서버 전체 업로드 한도(한 장 10MB · 한 요청 60MB)를 넘으면 파일을 읽기 전에 막힌다
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTooLarge(MaxUploadSizeExceededException e) {
+        String message = "사진 용량이 너무 커요.";
+        return respond(ErrorCode.INVALID_IMAGE, message, Map.of("image", message));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

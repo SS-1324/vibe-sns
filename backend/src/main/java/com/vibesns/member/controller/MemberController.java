@@ -14,12 +14,16 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** 회원 정보 API (/api/v1/members/**). /me 아래는 로그인 필요, 다른 사람 프로필 조회는 공개 */
 @RestController
@@ -68,6 +72,18 @@ public class MemberController {
         memberService.withdraw(memberId, request.password());
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.clear());
         return ApiResponse.ok();
+    }
+
+    /** multipart 항목 이름: image (JPG · PNG, 5MB, 4096px 이하) */
+    @PutMapping("/me/profile-image")
+    public ApiResponse<MemberResponse> changeAvatar(@AuthenticationPrincipal Long memberId,
+                                                    @RequestPart("image") MultipartFile image) {
+        return ApiResponse.ok(memberService.changeAvatar(memberId, image));
+    }
+
+    @DeleteMapping("/me/profile-image")
+    public ApiResponse<MemberResponse> removeAvatar(@AuthenticationPrincipal Long memberId) {
+        return ApiResponse.ok(memberService.removeAvatar(memberId));
     }
 
     @GetMapping("/{id}")

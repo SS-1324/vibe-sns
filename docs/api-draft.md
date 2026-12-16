@@ -77,3 +77,22 @@
 - 아이디 변경 오류: `INVALID_INPUT` · `HANDLE_TAKEN`(409) · `SAME_HANDLE`(400), 모두 `fieldErrors.handle`
 - 비밀번호 변경: 지금 비밀번호가 틀리면 `WRONG_PASSWORD`(400, `fieldErrors.currentPassword`). 틀린 횟수는 로그인 실패와 함께 세어 5번이면 `ACCOUNT_LOCKED`. 새 비밀번호가 같으면 `SAME_PASSWORD`. 성공하면 **이 회원의 모든 refresh token을 지우고** 지금 기기에만 새 토큰을 준다 (다른 기기는 다음 재발급 때 로그아웃).
 - 탈퇴: 비밀번호를 한 번 더 확인한다 (`WRONG_PASSWORD`, `fieldErrors.password`). 상태를 `WITHDRAWN`으로 바꾸고, 아이디는 비워 다른 사람이 쓸 수 있게 하고, 이름 · 소개 · 사진을 지우고, 모든 refresh token을 지운다. 남은 access token도 토큰 필터가 막는다.
+
+## 이미지 · 프로필 이미지 (T39)
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| PUT | `/members/me/profile-image` | 필요 | multipart 항목 `image` → 바뀐 내 정보 (`avatar`에 새 주소) |
+| DELETE | `/members/me/profile-image` | 필요 | 프로필 이미지 지우기 → 바뀐 내 정보 |
+| GET | `/images/{종류}/{파일}` | 공개 | 저장한 이미지. 종류는 `profile` · `post`. 30일 캐시, `X-Content-Type-Options: nosniff` |
+
+**이미지 검사 순서** (`common/image/ImageCleaner`, 모든 이미지 공통)
+1. 용량: 프로필 5MB, 게시글 사진 10MB (서버 전체 한도: 한 장 10MB, 한 요청 60MB)
+2. 형식: 파일 이름 · 확장자 · Content-Type이 아니라 **파일 앞부분(시그니처)**으로 JPG · PNG 판별
+3. 크기: 그림을 펼치기 전에 가로 · 세로만 먼저 읽어 4096px 이하인지 (압축 폭탄 방지)
+4. 열기: 실제로 열리는 그림인지
+5. 새로 저장: 픽셀만 새 파일로 인코딩 → EXIF(촬영 위치 · 기기 정보) 같은 부가 정보가 남지 않는다. 프로필은 긴 변을 1024px로 줄인다.
+
+- 실패: `INVALID_IMAGE`(400, `fieldErrors.image`에 이유) — "JPG · PNG 사진만…", "사진은 5MB까지…", "가로 · 세로 4096px 이하…", "사진을 열 수 없어요…"
+- 저장: `UPLOAD_DIR`(기본 `backend/uploads`, git 제외) 아래 종류별 폴더, 무작위(UUID) 파일 이름. 주소를 파일로 바꿀 때 우리 폴더 안인지 확인한다.
+- 바꾸기 · 지우기 · 탈퇴: DB 저장이 끝난 **뒤에** 옛 파일을 지운다. DB 저장이 실패하면 새 파일을 지운다.

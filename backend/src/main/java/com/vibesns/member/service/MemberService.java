@@ -2,6 +2,9 @@ package com.vibesns.member.service;
 
 import com.vibesns.common.exception.ApiException;
 import com.vibesns.common.exception.ErrorCode;
+import com.vibesns.common.image.ImageCleaner;
+import com.vibesns.common.image.ImageKind;
+import com.vibesns.common.image.ImageStorage;
 import com.vibesns.member.dto.MemberResponse;
 import com.vibesns.member.dto.PasswordChangeRequest;
 import com.vibesns.member.dto.ProfileUpdateRequest;
@@ -14,6 +17,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 /** 마이페이지: 내 정보 · 다른 사람 프로필 · 프로필 편집 · 아이디 · 비밀번호 변경 · 탈퇴 */
 @Service
@@ -22,11 +26,32 @@ public class MemberService {
     private final MemberMapper memberMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuthService authService;
+    private final ImageStorage imageStorage;
 
-    public MemberService(MemberMapper memberMapper, PasswordEncoder passwordEncoder, AuthService authService) {
+    public MemberService(MemberMapper memberMapper, PasswordEncoder passwordEncoder, AuthService authService,
+                         ImageStorage imageStorage) {
         this.memberMapper = memberMapper;
         this.passwordEncoder = passwordEncoder;
         this.authService = authService;
+        this.imageStorage = imageStorage;
+    }
+
+    /** 프로필 이미지 바꾸기: 검사 · 새로 저장 → DB 저장 → (커밋 뒤) 옛 파일 삭제 */
+    @Transactional
+    public MemberResponse changeAvatar(Long memberId, MultipartFile file) {
+        MemberRow member = active(memberId);
+        String url = imageStorage.save(ImageCleaner.clean(file, ImageKind.PROFILE), ImageKind.PROFILE);
+        memberMapper.updateAvatar(memberId, url);
+        imageStorage.deleteLater(member.getAvatarUrl());
+        return me(memberId);
+    }
+
+    @Transactional
+    public MemberResponse removeAvatar(Long memberId) {
+        MemberRow member = active(memberId);
+        memberMapper.updateAvatar(memberId, null);
+        imageStorage.deleteLater(member.getAvatarUrl());
+        return me(memberId);
     }
 
     public MemberResponse me(Long memberId) {
@@ -121,6 +146,7 @@ public class MemberService {
                     Map.of("password", ErrorCode.WRONG_PASSWORD.getDefaultMessage()));
         }
         memberMapper.withdraw(memberId);
+        imageStorage.deleteLater(member.getAvatarUrl());
         authService.logoutEverywhere(memberId);
     }
 

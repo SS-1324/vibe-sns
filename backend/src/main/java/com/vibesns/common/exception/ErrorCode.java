@@ -23,6 +23,9 @@ public enum ErrorCode {
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "지금 비밀번호가 맞지 않아요."),
     SAME_PASSWORD(HttpStatus.BAD_REQUEST, "지금 비밀번호와 다른 비밀번호를 써 주세요."),
 
+    // 이미지
+    INVALID_IMAGE(HttpStatus.BAD_REQUEST, "올릴 수 없는 사진이에요."),
+
     // 공통
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력한 내용을 확인해 주세요."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "찾을 수 없어요."),

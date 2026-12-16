@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
                         // 회원가입 · 아이디 확인 · 로그인 · 재발급 · 로그아웃
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // 저장한 이미지 조회
+                        .requestMatchers(HttpMethod.GET, "/api/v1/images/**").permitAll()
                         // 다른 사람 프로필 조회 (단, 내 정보 /members/me는 로그인 필요)
                         .requestMatchers(HttpMethod.GET, "/api/v1/members/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/members/*").permitAll()
