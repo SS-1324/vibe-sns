@@ -1,5 +1,8 @@
+import { useAuthStore } from '../store/useAuthStore.js'
+
 // 실제 서버 요청 한곳. 서버 응답 { success, data, error }를 해석해 성공이면 data를, 실패면 ApiError를 던진다.
 // 화면은 이 파일을 직접 부르지 않고 src/api/*.js 함수만 부른다.
+// 로그인 상태면 access token을 붙이고, 만료됐으면 한 번 재발급한 뒤 원래 요청을 다시 보낸다.
 
 export const API_BASE = '/api/v1'
 const TIMEOUT_MS = 10000
@@ -20,6 +23,8 @@ export function networkError(error) {
     ? new ApiError('TIMEOUT', '응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.')
     : new ApiError('NETWORK_ERROR', '서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.')
 }
+
+const isTemporary = (error) => error?.code === 'NETWORK_ERROR' || error?.code === 'TIMEOUT'
 
 export async function parseResponse(response) {
   // 본문이 없거나 JSON이 아닌 응답(프록시 오류 페이지 등)도 처리한다
@@ -51,8 +56,10 @@ function toUrl(path) {
   return `${API_BASE}${path}`
 }
 
-export async function request(path, { method = 'GET', body, headers = {}, timeoutMs = TIMEOUT_MS } = {}) {
+async function send(path, { method = 'GET', body, headers = {}, timeoutMs = TIMEOUT_MS } = {}) {
   const requestHeaders = { Accept: 'application/json', ...headers }
+  const { accessToken } = useAuthStore.getState()
+  if (accessToken) requestHeaders.Authorization = `Bearer ${accessToken}`
 
   // 파일 업로드(FormData)는 브라우저가 Content-Type을 정하게 둔다
   let requestBody
@@ -76,4 +83,54 @@ export async function request(path, { method = 'GET', body, headers = {}, timeou
     throw networkError(error)
   }
   return parseResponse(response)
+}
+
+export async function request(path, options) {
+  try {
+    return await send(path, options)
+  } catch (error) {
+    if (error?.code !== 'TOKEN_EXPIRED') throw error
+    // 만료: 재발급 → 원래 요청을 한 번만 다시 보낸다 (다시 실패하면 그대로 오류)
+    const token = await refreshAccessToken()
+    if (!token) throw new ApiError('AUTH_REQUIRED', '로그인이 필요해요.', { status: 401 })
+    return send(path, options)
+  }
+}
+
+// ── access token 재발급 ──
+// refresh token은 쓸 때마다 바뀐다. 같은 쿠키로 두 번 보내면 두 번째가 실패해 로그아웃되므로,
+// 여러 곳에서 동시에 불러도 요청은 한 번만 보내고 모두 같은 결과를 기다린다.
+let refreshing = null
+
+// 결과: 새 access token, 로그인 안 한 상태면 null. 쿠키가 틀렸으면 로그인 정보를 지우고 오류를 던진다.
+export function refreshAccessToken() {
+  if (!refreshing) {
+    refreshing = requestRefresh().finally(() => {
+      refreshing = null
+    })
+  }
+  return refreshing
+}
+
+async function requestRefresh() {
+  const store = useAuthStore.getState
+  // 기다리는 사이 사용자가 새로 로그인 · 로그아웃했다면 늦게 온 결과로 그 상태를 덮어쓰지 않는다
+  const tokenAtStart = store().accessToken
+  const isStale = () => store().accessToken !== tokenAtStart
+
+  try {
+    // 재발급 실패가 다시 재발급을 부르지 않도록 request()가 아니라 send()를 쓴다
+    const data = await send('/auth/refresh', { method: 'POST' })
+    if (isStale()) return store().accessToken
+    if (!data) {
+      if (store().mode === 'server') store().clear()
+      return null
+    }
+    store().setSession(data)
+    return data.accessToken
+  } catch (error) {
+    // 서버가 잠깐 꺼진 경우는 로그인 정보를 지우지 않는다
+    if (!isStale() && !isTemporary(error) && store().mode === 'server') store().clear()
+    throw error
+  }
 }

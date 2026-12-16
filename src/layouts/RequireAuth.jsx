@@ -1,11 +1,26 @@
+import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
+import { restoreSession } from '../api/auth.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 
-// 로그인 안 한 상태로 앱 화면에 들어오면: 처음이면 온보딩, 본 적 있으면 로그인으로 보낸다.
+// 앱 화면 입구. 앱을 켠 뒤 처음 한 번은 refresh token 쿠키로 로그인을 복원해 본다.
+// 로그인이 없으면: 처음이면 온보딩, 본 적 있으면 로그인으로 보낸다.
 function RequireAuth() {
   const user = useAuthStore((s) => s.user)
+  const restored = useAuthStore((s) => s.restored)
   const seenOnboarding = useAuthStore((s) => s.seenOnboarding)
 
+  useEffect(() => {
+    if (!restored) restoreSession()
+  }, [restored])
+
+  if (!user && !restored) {
+    return (
+      <p role="status" style={{ padding: 24, textAlign: 'center' }}>
+        로그인 정보를 확인하는 중…
+      </p>
+    )
+  }
   if (!user) return <Navigate to={seenOnboarding ? '/login' : '/welcome'} replace />
   return <Outlet />
 }

@@ -10,6 +10,12 @@ public enum ErrorCode {
 
     // 인증
     AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요."),
+    TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "로그인이 만료됐어요."),
+    TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "로그인 정보가 올바르지 않아요."),
+    REFRESH_INVALID(HttpStatus.UNAUTHORIZED, "로그인이 끝났어요. 다시 로그인해 주세요."),
+    // 아이디가 없는지 비밀번호가 틀렸는지 구분하지 않는다
+    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 맞지 않아요."),
+    ACCOUNT_LOCKED(HttpStatus.LOCKED, "비밀번호를 5번 틀려 잠겼어요. 15분 뒤에 다시 시도해 주세요."),
 
     // 회원
     HANDLE_TAKEN(HttpStatus.CONFLICT, "이미 쓰는 아이디예요."),

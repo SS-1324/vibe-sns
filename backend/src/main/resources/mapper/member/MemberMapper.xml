@@ -24,4 +24,16 @@
     <select id="existsByHandle" resultType="boolean">
         SELECT COUNT(*) > 0 FROM members WHERE handle = #{handle}
     </select>
+
+    <update id="increaseFailedLogin">
+        UPDATE members SET failed_login_count = failed_login_count + 1 WHERE member_id = #{memberId}
+    </update>
+
+    <update id="lock">
+        UPDATE members SET failed_login_count = 0, locked_until = #{until} WHERE member_id = #{memberId}
+    </update>
+
+    <update id="resetFailedLogin">
+        UPDATE members SET failed_login_count = 0, locked_until = NULL WHERE member_id = #{memberId}
+    </update>
 </mapper>

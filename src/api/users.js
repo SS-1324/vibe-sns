@@ -1,9 +1,18 @@
 import users from '../mocks/users.json'
-import { respond, respondOne } from './client.js'
+import { useAuthStore } from '../store/useAuthStore.js'
+import { respond } from './client.js'
 
-export const getUsers = () => respond(users)
+// 서버 회원(id가 "m-"로 시작)은 mock 목록에 없다. 로그인한 내가 서버 회원이면 목록에 함께 넣는다.
+const isServerMember = (id) => typeof id === 'string' && id.startsWith('m-')
 
-export const getUser = (id) => respondOne(users, id)
+function withMe(list) {
+  const me = useAuthStore.getState().user
+  return me && isServerMember(me.id) && !list.some((u) => u.id === me.id) ? [...list, me] : list
+}
+
+export const getUsers = () => respond(withMe(users))
+
+export const getUser = (id) => respond(withMe(users).find((u) => u.id === id) ?? null)
 
 // 데모 로그인에 쓰는 계정
 export const getDemoUser = () => respond(users.find((u) => u.isDemo))

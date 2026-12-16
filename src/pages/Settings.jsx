@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
+import { signOut } from '../api/auth.js'
 import { getHealth } from '../api/health.js'
 import { handleOf } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
@@ -56,7 +57,6 @@ function ServerCheck() {
 function Settings() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
 
   return (
     <>
@@ -80,8 +80,8 @@ function Settings() {
       <Group>
         <Logout
           type="button"
-          onClick={() => {
-            logout()
+          onClick={async () => {
+            await signOut()
             navigate('/login', { replace: true })
           }}
         >

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibesns.member.mapper.RefreshTokenMapper">
+
+    <insert id="insert">
+        INSERT INTO refresh_tokens (member_id, token_hash, expires_at)
+        VALUES (#{memberId}, #{tokenHash}, #{expiresAt})
+    </insert>
+
+    <select id="findMemberId" resultType="long">
+        SELECT member_id FROM refresh_tokens WHERE token_hash = #{tokenHash} AND expires_at &gt; #{now}
+    </select>
+
+    <delete id="deleteByHash">
+        DELETE FROM refresh_tokens WHERE token_hash = #{tokenHash}
+    </delete>
+
+    <delete id="deleteByMember">
+        DELETE FROM refresh_tokens WHERE member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteExpired">
+        DELETE FROM refresh_tokens WHERE expires_at &lt;= #{now}
+    </delete>
+</mapper>

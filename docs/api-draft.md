@@ -39,3 +39,27 @@
 - 예약 아이디(서비스 이름 · 화면의 예시 사용자 아이디)는 가입할 수 없다.
 - 오류: `INVALID_INPUT`(400, `fieldErrors.handle·name·password`), `HANDLE_TAKEN`(409, `fieldErrors.handle`). 동시에 같은 아이디로 가입해도 DB 고유 제약이 막는다.
 - 비밀번호는 BCrypt 해시로만 저장한다. 응답에 넣지 않는다.
+
+## 로그인 · 토큰 · 로그아웃 (T37)
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| POST | `/auth/login` | 공개 | 본문 `{ handle, password }` → `{ accessToken, member }` + `Set-Cookie: vibe_rt` |
+| POST | `/auth/refresh` | 쿠키 | 쿠키가 있으면 새 `{ accessToken, member }` + 새 쿠키. 쿠키가 없으면 200 + `data` 없음 |
+| POST | `/auth/logout` | 쿠키 | 그 refresh token을 지우고 쿠키를 지운다 |
+| GET | `/members/me` | 필요 | 내 정보 `{ id, handle, name, bio, avatar }` |
+
+- 로그인이 필요한 요청은 `Authorization: Bearer {accessToken}` 헤더를 붙인다.
+- **access token**: JWT, 30분, 내용은 회원 번호(sub)와 발급 · 만료 시각만. 화면은 메모리에만 둔다.
+- **refresh token**: 무작위 32바이트, 14일. 쿠키 `vibe_rt` — `HttpOnly; SameSite=Strict; Path=/api/v1/auth` (배포 땐 `Secure`). DB에는 SHA-256 해시만 저장. 재발급할 때마다 지우고 새로 만든다 → 한 번 쓴 토큰은 `REFRESH_INVALID`.
+- 로그인 실패: 아이디가 없든 비밀번호가 틀리든 같은 `LOGIN_FAILED`(401). 없는 아이디도 가짜 해시와 비교해 응답 시간을 맞춘다.
+- 5번 연속으로 틀리면 15분 동안 `ACCOUNT_LOCKED`(423). 성공하면 횟수를 0으로.
+- 서명 키: 환경변수 `JWT_SECRET`(Base64, 32바이트 이상). 없으면 개발용 임시 키를 만든다(서버를 다시 켜면 다시 로그인). 배포 땐 `JWT_REQUIRE_SECRET=true`로 키가 없으면 서버가 뜨지 않게 한다.
+
+| 오류 코드 | HTTP | 화면 처리 |
+|---|---|---|
+| TOKEN_EXPIRED | 401 | `http.js`가 한 번 재발급한 뒤 원래 요청을 다시 보낸다 (동시에 여러 요청이 만료돼도 재발급은 한 번) |
+| TOKEN_INVALID · AUTH_REQUIRED | 401 | 로그인 화면으로 |
+| REFRESH_INVALID | 401 | 로그인 정보를 지우고 로그인 화면으로 |
+| LOGIN_FAILED | 401 | 안내 문구 |
+| ACCOUNT_LOCKED | 423 | 안내 문구 |

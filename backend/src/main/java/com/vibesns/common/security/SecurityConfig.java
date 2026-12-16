@@ -1,5 +1,6 @@
 package com.vibesns.common.security;
 
+import com.vibesns.member.mapper.MemberMapper;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +10,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
  * 토큰 방식 보안 설정.
@@ -19,9 +21,13 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final AuthEntryPoint authEntryPoint;
+    private final JwtProvider jwtProvider;
+    private final MemberMapper memberMapper;
 
-    public SecurityConfig(AuthEntryPoint authEntryPoint) {
+    public SecurityConfig(AuthEntryPoint authEntryPoint, JwtProvider jwtProvider, MemberMapper memberMapper) {
         this.authEntryPoint = authEntryPoint;
+        this.jwtProvider = jwtProvider;
+        this.memberMapper = memberMapper;
     }
 
     @Bean
@@ -44,7 +50,10 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authEntryPoint)
-                        .accessDeniedHandler(authEntryPoint));
+                        .accessDeniedHandler(authEntryPoint))
+                // 토큰 확인 필터를 보안 필터 줄에 끼워 넣는다
+                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, memberMapper),
+                        UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

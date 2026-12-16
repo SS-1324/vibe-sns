@@ -4,6 +4,7 @@ import styled from 'styled-components'
 import { buildFeed } from '../api/feed.js'
 import { getPosts } from '../api/posts.js'
 import { pickMainSite } from '../api/sites.js'
+import { signOut } from '../api/auth.js'
 import { getUser, getUsers } from '../api/users.js'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Icon from '../components/Icon.jsx'
@@ -120,7 +121,6 @@ const MENU = [
 function Profile() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
   const myNewPosts = usePostStore((s) => s.myPosts)
   const myReposts = usePostStore((s) => s.myReposts)
   const allSites = useSiteStore((s) => s.mySites)
@@ -218,8 +218,8 @@ function Profile() {
           ))}
           <LogoutButton
             type="button"
-            onClick={() => {
-              logout()
+            onClick={async () => {
+              await signOut()
               navigate('/login', { replace: true })
             }}
           >
