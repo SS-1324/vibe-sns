@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibesns.member.mapper.MemberMapper">
+
+    <sql id="columns">
+        member_id, handle, password_hash, name, bio, avatar_url, status,
+        failed_login_count, locked_until, created_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="memberId" keyColumn="member_id">
+        INSERT INTO members (handle, password_hash, name)
+        VALUES (#{handle}, #{passwordHash}, #{name})
+    </insert>
+
+    <select id="findById" resultType="com.vibesns.member.mapper.MemberRow">
+        SELECT <include refid="columns"/> FROM members WHERE member_id = #{memberId}
+    </select>
+
+    <!-- 탈퇴한 회원은 handle이 NULL이라 찾히지 않는다 -->
+    <select id="findByHandle" resultType="com.vibesns.member.mapper.MemberRow">
+        SELECT <include refid="columns"/> FROM members WHERE handle = #{handle}
+    </select>
+
+    <select id="existsByHandle" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM members WHERE handle = #{handle}
+    </select>
+</mapper>

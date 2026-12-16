@@ -3,6 +3,7 @@ import AppLayout from './layouts/AppLayout.jsx'
 import RequireAuth from './layouts/RequireAuth.jsx'
 import Welcome from './pages/Welcome.jsx'
 import Login from './pages/Login.jsx'
+import Signup from './pages/Signup.jsx'
 import Home from './pages/Home.jsx'
 import PostDetail from './pages/PostDetail.jsx'
 import Compose from './pages/Compose.jsx'
@@ -37,6 +38,7 @@ function App() {
         {/* 메뉴 없이 보이는 화면 */}
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
 
         {/* 하단 탭 / 좌측 메뉴가 있는 화면 (로그인 필요) */}
         <Route element={<RequireAuth />}>

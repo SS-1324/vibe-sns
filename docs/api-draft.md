@@ -26,3 +26,16 @@
 | 방식 | 주소 | 로그인 | 설명 |
 |---|---|---|---|
 | GET | `/health` | 공개 | `{ status: "ok", time }`. DB 연결까지 확인 |
+
+## 회원가입 (T36)
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| POST | `/auth/signup` | 공개 | 본문 `{ handle, name, password }` → 201 `{ id, handle, name, bio, avatar }` |
+| GET | `/auth/handle-available?handle=` | 공개 | `{ available, message }` (형식이 틀려도 오류 대신 `available: false` + 이유) |
+
+- `id`는 바뀌지 않는 내부 번호에 `m-`를 붙인 문자열 (예: `m-3`). 화면의 예시 사용자 id와 겹치지 않는다.
+- 규칙 (화면 `src/api/account.js`와 같음): 아이디 `^[a-z][a-z0-9-]{2,19}$`, 하이픈으로 끝나거나 연속 불가 / 이름 1~30자 / 비밀번호 8~64자, 영문·숫자 포함
+- 예약 아이디(서비스 이름 · 화면의 예시 사용자 아이디)는 가입할 수 없다.
+- 오류: `INVALID_INPUT`(400, `fieldErrors.handle·name·password`), `HANDLE_TAKEN`(409, `fieldErrors.handle`). 동시에 같은 아이디로 가입해도 DB 고유 제약이 막는다.
+- 비밀번호는 BCrypt 해시로만 저장한다. 응답에 넣지 않는다.

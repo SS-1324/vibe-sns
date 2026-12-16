@@ -11,6 +11,9 @@ public enum ErrorCode {
     // 인증
     AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요."),
 
+    // 회원
+    HANDLE_TAKEN(HttpStatus.CONFLICT, "이미 쓰는 아이디예요."),
+
     // 공통
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력한 내용을 확인해 주세요."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "찾을 수 없어요."),

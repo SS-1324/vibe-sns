@@ -38,6 +38,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // ── 공개 주소 ──
                         .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
+                        // 회원가입 · 아이디 확인 · 로그인 · 재발급 · 로그아웃
+                        .requestMatchers("/api/v1/auth/**").permitAll()
                         // ── 나머지는 로그인 필요 ──
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
