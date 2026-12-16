@@ -58,7 +58,8 @@ const Doc = styled.article`
   }
 `
 
-function SettingsTerms() {
+// 로그인 후에는 설정에서(/settings/terms), 가입 전에는 /terms로 연다
+function SettingsTerms({ fallback = '/settings' }) {
   const [params, setParams] = useSearchParams()
   const kind = params.get('doc') === 'privacy' ? 'privacy' : 'terms'
   const [result, setResult] = useState({ key: null, doc: null })
@@ -77,7 +78,7 @@ function SettingsTerms() {
 
   return (
     <>
-      <BackBar title="약관 및 정책" fallback="/settings" />
+      <BackBar title="약관 및 정책" fallback={fallback} />
       <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>약관 및 정책</h1>
       <Tabs role="tablist" aria-label="문서 종류">
         {TABS.map((t) => (

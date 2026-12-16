@@ -4,7 +4,11 @@ import { refreshAccessToken, request } from './http.js'
 // 회원가입 · 로그인 · 로그아웃 (서버). 실패하면 ApiError(code, message, fieldErrors)를 던진다.
 
 // { handle, name, password } → 가입한 회원 { id, handle, name, bio, avatar }
-export const signup = (form) => request('/auth/signup', { method: 'POST', body: form })
+// 가입 → 바로 로그인 (가입 응답에는 토큰이 없어서 같은 아이디 · 비밀번호로 로그인을 한 번 더 한다)
+export async function signupAndSignIn(form) {
+  await request('/auth/signup', { method: 'POST', body: form })
+  return signIn(form.handle, form.password)
+}
 
 // 아이디를 쓸 수 있는지 → { available, message }
 export const checkHandleAvailable = (handle) =>

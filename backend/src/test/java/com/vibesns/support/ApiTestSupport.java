@@ -31,6 +31,6 @@ public abstract class ApiTestSupport {
 
     protected static String json(String handle, String name, String password) {
         return """
-                {"handle":"%s","name":"%s","password":"%s"}""".formatted(handle, name, password);
+                {"handle":"%s","name":"%s","password":"%s","agreeTerms":true}""".formatted(handle, name, password);
     }
 }

@@ -45,6 +45,7 @@ public class SignupService {
         putIfError(errors, "handle", AccountRules.checkHandle(handle));
         putIfError(errors, "name", AccountRules.checkName(name));
         putIfError(errors, "password", AccountRules.checkPassword(request.password()));
+        if (!Boolean.TRUE.equals(request.agreeTerms())) errors.put("agreeTerms", "약관에 동의해 주세요.");
         if (!errors.isEmpty()) throw new ApiException(ErrorCode.INVALID_INPUT, errors);
 
         if (AccountRules.isReserved(handle) || memberMapper.existsByHandle(handle)) {

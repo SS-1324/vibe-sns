@@ -31,7 +31,7 @@
 
 | 방식 | 주소 | 로그인 | 설명 |
 |---|---|---|---|
-| POST | `/auth/signup` | 공개 | 본문 `{ handle, name, password }` → 201 `{ id, handle, name, bio, avatar }` |
+| POST | `/auth/signup` | 공개 | 본문 `{ handle, name, password, agreeTerms }` → 201 `{ id, handle, name, bio, avatar }`. `agreeTerms`가 true가 아니면 `INVALID_INPUT`(`fieldErrors.agreeTerms` "약관에 동의해 주세요."). 화면은 가입 직후 같은 아이디 · 비밀번호로 `/auth/login`을 불러 바로 로그인한다 |
 | GET | `/auth/handle-available?handle=` | 공개 | `{ available, message }` (형식이 틀려도 오류 대신 `available: false` + 이유) |
 
 - `id`는 바뀌지 않는 내부 번호에 `m-`를 붙인 문자열 (예: `m-3`). 화면의 예시 사용자 id와 겹치지 않는다.

@@ -40,6 +40,8 @@ function App() {
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        {/* 약관은 가입 전에도 볼 수 있어야 한다 */}
+        <Route path="/terms" element={<SettingsTerms fallback="/signup" />} />
 
         {/* 하단 탭 / 좌측 메뉴가 있는 화면 (로그인 필요) */}
         <Route element={<RequireAuth />}>

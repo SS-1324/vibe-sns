@@ -75,4 +75,16 @@ class SignupTest extends ApiTestSupport {
         mockMvc.perform(get("/api/v1/auth/handle-available").param("handle", "X"))
                 .andExpect(jsonPath("$.data.available").value(false));
     }
+
+    @Test
+    void 약관에_동의하지_않으면_가입되지_않는다() throws Exception {
+        for (String agree : new String[] {"false", "null"}) {
+            mockMvc.perform(post("/api/v1/auth/signup").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"handle\":\"no-agree\",\"name\":\"N\",\"password\":\"secret123\",\"agreeTerms\":" + agree + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.fieldErrors.agreeTerms").value("약관에 동의해 주세요."));
+        }
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM members WHERE handle = 'no-agree'", Integer.class);
+        assertThat(count).isZero();
+    }
 }
