@@ -90,15 +90,20 @@ function UserProfile() {
 
   useEffect(() => {
     let ignore = false
-    Promise.all([getUser(id), getSitesByOwner(id), getTemplates()]).then(([user, sites, templates]) => {
-      if (ignore) return
-      setResult({
-        key: id,
-        user,
-        sites,
-        kinds: Object.fromEntries(templates.map((t) => [t.id, t.kind])),
+    Promise.all([getUser(id), getSitesByOwner(id), getTemplates()])
+      .then(([user, sites, templates]) => {
+        if (ignore) return
+        setResult({
+          key: id,
+          user,
+          sites,
+          kinds: Object.fromEntries(templates.map((t) => [t.id, t.kind])),
+        })
       })
-    })
+      .catch(() => {
+        // 서버에 닿지 않으면 "찾을 수 없어요"로 끝낸다 (계속 불러오는 중으로 남지 않게)
+        if (!ignore) setResult({ key: id, user: null, sites: [], kinds: {} })
+      })
     return () => {
       ignore = true
     }

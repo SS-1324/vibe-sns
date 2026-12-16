@@ -22,10 +22,14 @@ const store = () => useSiteStore.getState()
 // 서버의 내 사이트 응답 { sites, mainSiteId } → 저장소 모양 { mySites, mainSiteId }
 const fromServer = ({ sites: list, mainSiteId }) => ({ mySites: list, mainSiteId })
 
-// 다른 사람의 사이트 (공개한 것만 보인다)
-export function getSitesByOwner(ownerId) {
-  if (isServerMode()) return request(`/sites?${new URLSearchParams({ owner: ownerId })}`)
-  return respond(sites.filter((s) => s.ownerId === ownerId))
+// 다른 사람의 사이트 (공개한 것만 보인다). 없는 사람이거나 서버에 닿지 않으면 빈 목록
+export async function getSitesByOwner(ownerId) {
+  if (!isServerMode()) return respond(sites.filter((s) => s.ownerId === ownerId))
+  try {
+    return await request(`/sites?${new URLSearchParams({ owner: ownerId })}`)
+  } catch {
+    return []
+  }
 }
 
 // 로그인 상태가 바뀌면 그 계정의 사이트로 바꾼다
