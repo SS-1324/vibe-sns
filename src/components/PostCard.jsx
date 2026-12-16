@@ -161,7 +161,7 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
         {post.quoteOf && <QuoteCard postId={post.quoteOf} linked />}
         <Actions>
           <RepostButton post={post} />
-          <LikeButton count={post.likes} />
+          <LikeButton post={post} />
           <ShareButton post={post} />
         </Actions>
       </Body>

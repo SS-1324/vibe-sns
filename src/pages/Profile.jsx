@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { buildFeed } from '../api/feed.js'
-import { getPosts } from '../api/posts.js'
+import { isServerPost, loadTimeline } from '../api/posts.js'
 import { pickMainSite } from '../api/sites.js'
 import { signOut } from '../api/auth.js'
 import { getUser, getUsers } from '../api/users.js'
@@ -147,13 +147,18 @@ function Profile() {
   const appliedId = useThemeStore((s) => s.appliedId)
   const [menuOpen, setMenuOpen] = useState(false)
   const follows = useFollows()
-  const [result, setResult] = useState({ key: null, profile: null, posts: [], users: {} })
+  const mode = useAuthStore((s) => s.mode)
+  // posts: 내 글(예시 · 서버), reposts: 서버에 저장된 내 리포스트, pool: 리포스트 대상까지 찾을 전체 글
+  const [result, setResult] = useState({ key: null, profile: null, posts: [], reposts: [], pool: [], users: {} })
 
   useEffect(() => {
     let ignore = false
-    Promise.all([getUser(me.id), getPosts(), getUsers()]).then(([profile, posts, list]) => {
+    Promise.all([getUser(me.id), loadTimeline({ author: me.id })]).then(async ([profile, timeline]) => {
+      const list = await getUsers()
       const users = Object.fromEntries(list.map((u) => [u.id, u]))
-      if (!ignore) setResult({ key: me.id, profile, posts, users })
+      if (!ignore) {
+        setResult({ key: me.id, profile, posts: timeline.posts, reposts: timeline.reposts, pool: timeline.pool, users })
+      }
     })
     return () => {
       ignore = true
@@ -164,14 +169,15 @@ function Profile() {
   const mainSite = pickMainSite(sites, mainSiteId)
 
   // 내 글 + 내가 리포스트한 글 (리포스트 대상은 전체 글에서 찾는다)
-  const allPosts = [...myNewPosts, ...result.posts]
-  const posts = allPosts.filter((p) => p.authorId === me.id)
+  // 서버 로그인이면 브라우저에 남은 데모 글은 빼고, 예시 글 리포스트만 브라우저 것을 쓴다
+  const localPosts = mode === 'server' ? [] : myNewPosts
+  const posts = [...localPosts, ...result.posts].filter((p) => p.authorId === me.id)
   const items = buildFeed(
     posts,
-    myReposts.map((r) => ({ ...r, userId: me.id })),
-    allPosts,
+    [...myReposts.filter((r) => !isServerPost(r.postId)).map((r) => ({ ...r, userId: me.id })), ...result.reposts],
+    [...localPosts, ...result.pool],
   )
-  const myIds = new Set(myNewPosts.map((p) => p.id))
+  const myIds = new Set(posts.map((p) => p.id))
   const authorOf = (id) => (id === me.id ? me : result.users[id])
   const isDefaultTheme = appliedId === defaultTheme.id
 

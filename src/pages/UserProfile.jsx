@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { buildFeed } from '../api/feed.js'
-import { getPosts, getReposts } from '../api/posts.js'
+import { loadTimeline } from '../api/posts.js'
 import { getSitesByOwner, pickMainSite, toSiteUrl } from '../api/sites.js'
 import { getTemplates } from '../api/templates.js'
-import { getUsers } from '../api/users.js'
+import { getUser, getUsers } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
@@ -91,14 +91,17 @@ function UserProfile() {
 
   useEffect(() => {
     let ignore = false
-    Promise.all([getUsers(), getPosts(), getReposts(), getSitesByOwner(id), getTemplates()]).then(
-      ([users, posts, reposts, sites, templates]) => {
+    // 서버 회원(m-…)이면 그 사람의 서버 글 · 리포스트를, 예시 사용자면 예시 글을 불러온다
+    Promise.all([getUser(id), loadTimeline({ author: id }), getSitesByOwner(id), getTemplates()]).then(
+      async ([user, timeline, sites, templates]) => {
+        const users = await getUsers()
         if (ignore) return
         setResult({
           key: id,
-          users: Object.fromEntries(users.map((u) => [u.id, u])),
-          posts,
-          reposts,
+          users: { ...Object.fromEntries(users.map((u) => [u.id, u])), ...(user ? { [id]: user } : {}) },
+          posts: timeline.posts,
+          pool: timeline.pool,
+          reposts: timeline.reposts,
           sites,
           kinds: Object.fromEntries(templates.map((t) => [t.id, t.kind])),
         })
@@ -131,7 +134,7 @@ function UserProfile() {
   // 남에게는 공개한 사이트만 보인다
   const mainSite = pickMainSite(result.sites.filter((s) => s.published), null)
   // 리포스트 대상에는 내가 쓴 글도 있을 수 있어서 내 글까지 함께 찾는다
-  const pool = [...myPosts, ...result.posts]
+  const pool = [...myPosts, ...result.pool]
   const theirPosts = result.posts.filter((p) => p.authorId === id)
   const theirReposts = result.reposts.filter((r) => r.userId === id)
   const items = buildFeed(theirPosts, theirReposts, pool)

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
+import { isServerPost, setRepost } from '../api/posts.js'
 import { usePostStore } from '../store/usePostStore.js'
 import BottomSheet from './BottomSheet.jsx'
 import Icon from './Icon.jsx'
 
 // 리포스트 버튼: 누르면 "리포스트(취소) / 인용하기"를 고르는 시트가 열린다.
-// 리포스트는 store에 저장되어 새로고침해도 유지된다.
+// 서버 글의 리포스트는 서버에, 예시 글의 리포스트는 브라우저(store)에 저장되어 새로고침해도 유지된다.
 const Btn = styled.button`
   display: inline-flex;
   align-items: center;
@@ -57,10 +58,23 @@ const stop = (e) => e.stopPropagation()
 
 function RepostButton({ post }) {
   const navigate = useNavigate()
-  const reposted = usePostStore((s) => s.myReposts.some((r) => r.postId === post.id))
-  const toggleRepost = usePostStore((s) => s.toggleRepost)
+  const server = isServerPost(post.id)
+  const localReposted = usePostStore((s) => s.myReposts.some((r) => r.postId === post.id))
+  const toggleLocal = usePostStore((s) => s.toggleRepost)
+  const [remote, setRemote] = useState({ reposted: Boolean(post.repostedByMe), count: post.reposts ?? 0 })
   const [open, setOpen] = useState(false)
-  const count = (post.reposts ?? 0) + (reposted ? 1 : 0)
+  const reposted = server ? remote.reposted : localReposted
+  const count = server ? remote.count : (post.reposts ?? 0) + (localReposted ? 1 : 0)
+
+  const toggleRepost = async () => {
+    if (!server) return toggleLocal(post.id)
+    try {
+      const result = await setRepost(post.id, !remote.reposted)
+      setRemote({ reposted: result.active, count: result.count })
+    } catch {
+      // 실패하면 그대로 둔다
+    }
+  }
 
   return (
     <Stop onClick={stop} onKeyDown={stop}>
@@ -81,7 +95,7 @@ function RepostButton({ post }) {
           <Choice
             type="button"
             onClick={() => {
-              toggleRepost(post.id)
+              toggleRepost()
               setOpen(false)
             }}
           >

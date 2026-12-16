@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
 import { buildFeed } from '../api/feed.js'
-import { getPosts, getReposts } from '../api/posts.js'
+import { isServerPost, loadTimeline } from '../api/posts.js'
 import { getUsers } from '../api/users.js'
 import Icon from '../components/Icon.jsx'
 import PostCard from '../components/PostCard.jsx'
@@ -112,6 +112,29 @@ const Fab = styled(Link)`
   }
 `
 
+const ServerNotice = styled.p.attrs({ role: 'alert' })`
+  margin: ${({ theme }) => theme.layout.space.sm} ${({ theme }) => theme.layout.space.md};
+  padding: ${({ theme }) => theme.layout.space.md};
+  border-radius: ${({ theme }) => theme.layout.radius.md};
+  background: ${({ theme }) => theme.colors.surface};
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  line-height: 1.6;
+`
+
+const MoreButton = styled.button`
+  display: block;
+  width: calc(100% - 32px);
+  min-height: 48px;
+  margin: ${({ theme }) => theme.layout.space.md} auto;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.layout.radius.full};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text};
+  font: inherit;
+  font-weight: 700;
+`
+
 const Skeleton = styled.div`
   height: 140px;
   margin: ${({ theme }) => theme.layout.space.md};
@@ -127,33 +150,62 @@ function Home() {
   const onlyFollowing = params.get('feed') === 'following'
   const follows = useFollows()
   const me = useAuthStore((s) => s.user)
+  const mode = useAuthStore((s) => s.mode)
   const myPosts = usePostStore((s) => s.myPosts)
   const myReposts = usePostStore((s) => s.myReposts)
+  // { posts, reposts, pool, nextCursor, serverError } — 예시 글 + 서버 글
   const [feed, setFeed] = useState(null)
-  const [reposts, setReposts] = useState([])
   const [users, setUsers] = useState({})
+  const [loadingMore, setLoadingMore] = useState(false)
   // 글쓰기에서 넘어올 때 전달된 안내 문구 ("게시했어요")
   const [toast, setToast] = useState(location.state?.toast ?? '')
   const clearToast = useCallback(() => setToast(''), [])
 
   useEffect(() => {
-    Promise.all([getPosts(), getReposts(), getUsers()]).then(([posts, others, list]) => {
-      setFeed(posts)
-      setReposts(others)
+    let ignore = false
+    // 서버 글을 먼저 받아야 글쓴이가 사용자 목록에 들어간다
+    loadTimeline().then(async (timeline) => {
+      const list = await getUsers()
+      if (ignore) return
+      setFeed(timeline)
       setUsers(Object.fromEntries(list.map((u) => [u.id, u])))
     })
+    return () => {
+      ignore = true
+    }
   }, [])
+
+  // 서버 글 다음 쪽 이어 불러오기 (커서 방식)
+  const loadMore = async () => {
+    setLoadingMore(true)
+    const next = await loadTimeline({ cursor: feed.nextCursor })
+    const list = await getUsers()
+    setFeed((prev) => ({
+      posts: [...prev.posts, ...next.posts],
+      reposts: [...prev.reposts, ...next.reposts],
+      pool: [...prev.pool, ...next.pool],
+      // 실패하면 커서를 그대로 둬서 다시 누를 수 있게 한다
+      nextCursor: next.serverError ? prev.nextCursor : next.nextCursor,
+      serverError: next.serverError,
+    }))
+    setUsers(Object.fromEntries(list.map((u) => [u.id, u])))
+    setLoadingMore(false)
+  }
 
   // 안내 문구는 한 번만: 새로고침 때 다시 뜨지 않도록 주소 기록의 state를 비운다
   useEffect(() => {
     if (location.state?.toast) navigate('.', { replace: true, state: null })
   }, [location.state, navigate])
 
-  const myIds = new Set(myPosts.map((p) => p.id))
+  // 서버 로그인이면 내 글 · 서버 글 리포스트는 서버에 있다. 브라우저에 남은 것은 데모 글과 예시 글 리포스트뿐.
+  const localPosts = mode === 'server' ? [] : myPosts
+  const localReposts = myReposts.filter((r) => !isServerPost(r.postId))
+  const myIds = new Set(mode === 'server' ? (feed?.posts ?? []).filter((p) => p.authorId === me.id).map((p) => p.id) : myPosts.map((p) => p.id))
   const all = feed
     ? buildFeed(
-        [...myPosts, ...feed],
-        [...myReposts.map((r) => ({ ...r, userId: me.id })), ...reposts],
+        [...localPosts, ...feed.posts],
+        [...localReposts.map((r) => ({ ...r, userId: me.id })), ...feed.reposts],
+        [...localPosts, ...feed.pool],
       )
     : []
   // 팔로잉 탭: 글쓴이 또는 리포스트한 사람이 나이거나 내가 팔로우한 사람인 항목만
@@ -189,6 +241,12 @@ function Home() {
 
       {!feed && [0, 1, 2].map((i) => <Skeleton key={i} />)}
 
+      {feed?.serverError && (
+        <ServerNotice>
+          {feed.serverError} 지금은 예시 글만 보여요.
+        </ServerNotice>
+      )}
+
       {feed && onlyFollowing && follows.followingOf(me.id).length === 0 && (
         <EmptyFollowing>
           아직 팔로우한 사람이 없어요.
@@ -206,6 +264,12 @@ function Home() {
           repostedBy={repostedBy ? (users[repostedBy] ?? { id: repostedBy }) : null}
         />
       ))}
+
+      {feed?.nextCursor && !onlyFollowing && (
+        <MoreButton type="button" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? '불러오는 중…' : '더 불러오기'}
+        </MoreButton>
+      )}
 
       <Fab to="/compose" aria-label="새 글 쓰기" $image={Boolean(theme.composeButton)}>
         {theme.composeButton ? <img src={theme.composeButton} alt="" /> : <Icon name="create" size={26} />}

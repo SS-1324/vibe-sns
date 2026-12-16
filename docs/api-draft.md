@@ -96,3 +96,43 @@
 - 실패: `INVALID_IMAGE`(400, `fieldErrors.image`에 이유) — "JPG · PNG 사진만…", "사진은 5MB까지…", "가로 · 세로 4096px 이하…", "사진을 열 수 없어요…"
 - 저장: `UPLOAD_DIR`(기본 `backend/uploads`, git 제외) 아래 종류별 폴더, 무작위(UUID) 파일 이름. 주소를 파일로 바꿀 때 우리 폴더 안인지 확인한다.
 - 바꾸기 · 지우기 · 탈퇴: DB 저장이 끝난 **뒤에** 옛 파일을 지운다. DB 저장이 실패하면 새 파일을 지운다.
+
+## 글 · 피드 · 좋아요 · 리포스트 (T40)
+
+글 `id`는 `p-12` 모양 (화면의 예시 글 `post-1`과 겹치지 않게). 회원 `id`는 `m-3` 모양.
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| POST | `/posts` | 필요 | multipart: `text`(선택, 200자), `quoteOf`(선택), `images`(0~10장) → 201 + 새 글 |
+| GET | `/posts/feed?cursor=&size=&author=` | 공개 | 글과 리포스트를 최신순으로 섞은 한 쪽 (기본 20칸, 최대 50). `author=m-3`이면 그 사람 것만 |
+| GET | `/posts/{id}` | 공개 | 글 하나. 없거나 탈퇴한 회원의 글이면 404 |
+| PUT · DELETE | `/posts/{id}/like` | 필요 | 좋아요 누르기 · 취소 → `{ count, active }` |
+| PUT · DELETE | `/posts/{id}/repost` | 필요 | 리포스트 · 취소 → `{ count, active }` |
+
+**글 모양** (화면의 mock 글과 같은 이름)
+```json
+{ "id": "p-1", "authorId": "m-1", "author": { "id": "m-1", "handle": "…", "name": "…", "bio": null, "avatar": null },
+  "text": "…", "photos": ["/api/v1/images/post/….png"], "video": null, "quoteOf": "post-2",
+  "likes": 2, "reposts": 1, "likedByMe": true, "repostedByMe": false, "createdAt": "2026-12-16T10:20:28+09:00" }
+```
+- `likedByMe` · `repostedByMe`는 로그인한 사람 기준 (로그인하지 않았으면 false)
+- 영상은 이번 범위가 아니라 항상 `null` (데모 둘러보기에서만 예시 영상)
+
+**글 쓰기 규칙**
+- 글 · 사진 · 인용 중 하나는 있어야 한다 → 없으면 `INVALID_INPUT`, `fieldErrors.text` "글이나 사진을 넣어 주세요."
+- 글 200자 초과 → `fieldErrors.text`, 사진 11장 이상 → `fieldErrors.images`
+- 사진은 위 "이미지 검사 순서"를 모두 거친다 (게시글은 크기를 줄이지 않고 다시 저장만). **모든 사진을 먼저 검사한 뒤** 저장하므로 한 장이라도 틀리면 아무것도 저장되지 않는다.
+- `quoteOf`: 서버 글(`p-숫자`, 있어야 함) 또는 예시 글(`post-숫자`). 아니면 `fieldErrors.quoteOf` "인용할 글을 찾을 수 없어요."
+
+**피드 응답**
+```json
+{ "items": [{ "kind": "REPOST", "postId": "p-1", "actorId": "m-97", "at": "…" }, { "kind": "POST", … }],
+  "posts": [ /* items가 가리키는 글 */ ], "members": [ /* 리포스트한 사람 */ ], "nextCursor": "…" }
+```
+- 정렬: 시각 → 종류 → 글 번호 → 회원 번호 (모두 최신 먼저). 커서는 마지막 칸의 이 네 값을 묶은 값이라, 같은 시각이 여러 개여도 빠지거나 겹치지 않는다. 화면은 내용을 몰라도 된다.
+- `nextCursor`가 없으면 마지막 쪽. 잘못된 커서는 `INVALID_INPUT`(400).
+- 탈퇴한 회원의 글 · 리포스트는 빠진다.
+
+**좋아요 · 리포스트**
+- 기본 키 (글, 회원)로 한 사람이 한 번만 저장된다. 이미 누른 상태에서 다시 PUT해도 숫자는 그대로 (멱등).
+- 없는 글 → 404, 로그인 안 함 → 401

@@ -1,0 +1,206 @@
+package com.vibesns.post.service;
+
+import com.vibesns.common.exception.ApiException;
+import com.vibesns.common.exception.ErrorCode;
+import com.vibesns.common.image.ImageCleaner;
+import com.vibesns.common.image.ImageKind;
+import com.vibesns.common.image.ImageStorage;
+import com.vibesns.member.dto.MemberResponse;
+import com.vibesns.member.mapper.MemberMapper;
+import com.vibesns.member.mapper.MemberRow;
+import com.vibesns.post.dto.FeedResponse;
+import com.vibesns.post.dto.PostResponse;
+import com.vibesns.post.dto.ToggleResponse;
+import com.vibesns.post.mapper.ActivityRow;
+import com.vibesns.post.mapper.PostImageRow;
+import com.vibesns.post.mapper.PostMapper;
+import com.vibesns.post.mapper.PostRow;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+/** 글 쓰기 · 피드 · 좋아요 · 리포스트 */
+@Service
+public class PostService {
+
+    public static final int MAX_TEXT = 200;
+    public static final int MAX_IMAGES = 10;
+    public static final int DEFAULT_PAGE = 20;
+    public static final int MAX_PAGE = 50;
+
+    // 인용할 수 있는 글: 서버 글(p-숫자) 또는 화면의 예시 글(post-숫자)
+    private static final Pattern QUOTE_ID = Pattern.compile("^(p|post)-\\d{1,18}$");
+
+    private final PostMapper postMapper;
+    private final MemberMapper memberMapper;
+    private final ImageStorage imageStorage;
+
+    public PostService(PostMapper postMapper, MemberMapper memberMapper, ImageStorage imageStorage) {
+        this.postMapper = postMapper;
+        this.memberMapper = memberMapper;
+        this.imageStorage = imageStorage;
+    }
+
+    @Transactional
+    public PostResponse create(Long memberId, String rawText, String rawQuoteOf, List<MultipartFile> files) {
+        String text = rawText == null ? "" : rawText.strip();
+        String quoteOf = rawQuoteOf == null || rawQuoteOf.isBlank() ? null : rawQuoteOf.strip();
+        List<MultipartFile> images = files == null ? List.of() : files.stream().filter(f -> !f.isEmpty()).toList();
+
+        if (text.length() > MAX_TEXT) throw invalid("text", "글은 200자까지 쓸 수 있어요.");
+        if (images.size() > MAX_IMAGES) throw invalid("images", "사진은 한 번에 10장까지 올릴 수 있어요.");
+        if (text.isEmpty() && images.isEmpty() && quoteOf == null) throw invalid("text", "글이나 사진을 넣어 주세요.");
+        if (quoteOf != null) checkQuote(quoteOf);
+
+        // 모든 사진을 먼저 검사한 뒤에 저장한다 (중간에 실패해도 일부만 저장되지 않게)
+        List<ImageCleaner.CleanImage> cleaned = new ArrayList<>();
+        for (MultipartFile file : images) cleaned.add(ImageCleaner.clean(file, ImageKind.POST));
+
+        PostMapper.PostIdHolder holder = new PostMapper.PostIdHolder();
+        postMapper.insertPost(memberId, text, quoteOf, holder);
+        for (int i = 0; i < cleaned.size(); i++) {
+            postMapper.insertImage(holder.getPostId(), imageStorage.save(cleaned.get(i), ImageKind.POST), i);
+        }
+        return get(holder.getPostId(), memberId);
+    }
+
+    public PostResponse get(String id, Long viewerId) {
+        return get(parseId(id), viewerId);
+    }
+
+    private PostResponse get(Long postId, Long viewerId) {
+        List<PostResponse> found = load(List.of(postId), viewerId);
+        if (found.isEmpty()) throw new ApiException(ErrorCode.NOT_FOUND);
+        return found.get(0);
+    }
+
+    /** 피드 한 쪽. actor가 있으면 그 사람의 글 · 리포스트만 (프로필용) */
+    public FeedResponse feed(String cursor, Integer size, String actor, Long viewerId) {
+        int limit = size == null ? DEFAULT_PAGE : Math.max(1, Math.min(size, MAX_PAGE));
+        Long actorId = actor == null || actor.isBlank() ? null : parseMemberId(actor);
+        // 한 칸 더 불러와서 다음 쪽이 있는지 본다
+        List<ActivityRow> rows = postMapper.findActivities(FeedCursor.decode(cursor), actorId, limit + 1);
+        boolean hasMore = rows.size() > limit;
+        if (hasMore) rows = rows.subList(0, limit);
+
+        List<Long> postIds = rows.stream().map(ActivityRow::postId).distinct().toList();
+        List<PostResponse> posts = load(postIds, viewerId);
+
+        Map<Long, MemberResponse> reposters = new LinkedHashMap<>();
+        for (ActivityRow row : rows) {
+            if (row.kind().equals("REPOST") && !reposters.containsKey(row.actorId())) {
+                MemberRow member = memberMapper.findById(row.actorId());
+                if (member != null) reposters.put(row.actorId(), MemberResponse.from(member));
+            }
+        }
+
+        List<FeedResponse.Item> items = rows.stream()
+                .map(r -> new FeedResponse.Item(r.kind(), PostResponse.ID_PREFIX + r.postId(),
+                        MemberResponse.ID_PREFIX + r.actorId(), iso(r.actAt())))
+                .toList();
+        String next = hasMore ? FeedCursor.encode(rows.get(rows.size() - 1)) : null;
+        return new FeedResponse(items, posts, List.copyOf(reposters.values()), next);
+    }
+
+    @Transactional
+    public ToggleResponse like(Long memberId, String id, boolean on) {
+        Long postId = parseId(id);
+        get(postId, memberId); // 없는 글이면 404
+        if (on) {
+            insertOnce(() -> postMapper.existsLike(postId, memberId), () -> postMapper.insertLike(postId, memberId));
+        } else {
+            postMapper.deleteLike(postId, memberId);
+        }
+        PostResponse post = get(postId, memberId);
+        return new ToggleResponse(post.likes(), post.likedByMe());
+    }
+
+    @Transactional
+    public ToggleResponse repost(Long memberId, String id, boolean on) {
+        Long postId = parseId(id);
+        get(postId, memberId);
+        if (on) {
+            insertOnce(() -> postMapper.existsRepost(postId, memberId), () -> postMapper.insertRepost(postId, memberId));
+        } else {
+            postMapper.deleteRepost(postId, memberId);
+        }
+        PostResponse post = get(postId, memberId);
+        return new ToggleResponse(post.reposts(), post.repostedByMe());
+    }
+
+    // 이미 눌렀으면 아무것도 하지 않는다. 동시에 두 번 눌러도 기본 키(글, 회원)가 두 번째를 막는다.
+    private static void insertOnce(java.util.function.BooleanSupplier exists, Runnable insert) {
+        if (exists.getAsBoolean()) return;
+        try {
+            insert.run();
+        } catch (DuplicateKeyException e) {
+            // 이미 저장됨 — 한 번만 센다
+        }
+    }
+
+    private List<PostResponse> load(List<Long> ids, Long viewerId) {
+        if (ids.isEmpty()) return List.of();
+        Map<Long, List<String>> photos = postMapper.findImages(ids).stream()
+                .collect(Collectors.groupingBy(PostImageRow::postId, LinkedHashMap::new,
+                        Collectors.mapping(PostImageRow::url, Collectors.toList())));
+        Map<Long, PostRow> rows = postMapper.findByIds(ids, viewerId).stream()
+                .collect(Collectors.toMap(PostRow::getPostId, Function.identity()));
+        // 요청한 순서를 지킨다 (탈퇴한 회원의 글은 빠진다)
+        return new LinkedHashSet<>(ids).stream().filter(rows::containsKey)
+                .map(id -> toResponse(rows.get(id), photos.getOrDefault(id, List.of())))
+                .toList();
+    }
+
+    private static PostResponse toResponse(PostRow row, List<String> photos) {
+        MemberResponse author = new MemberResponse(MemberResponse.ID_PREFIX + row.getMemberId(), row.getAuthorHandle(),
+                row.getAuthorName(), row.getAuthorBio(), row.getAuthorAvatar());
+        return new PostResponse(PostResponse.ID_PREFIX + row.getPostId(), author.id(), author, row.getText(), photos,
+                null, row.getQuoteOf(), row.getLikeCount(), row.getRepostCount(), row.isLikedByMe(),
+                row.isRepostedByMe(), iso(row.getCreatedAt()));
+    }
+
+    private void checkQuote(String quoteOf) {
+        if (!QUOTE_ID.matcher(quoteOf).matches()) throw invalid("quoteOf", "인용할 글을 찾을 수 없어요.");
+        if (quoteOf.startsWith(PostResponse.ID_PREFIX)) {
+            Long id = Long.valueOf(quoteOf.substring(PostResponse.ID_PREFIX.length()));
+            if (load(List.of(id), null).isEmpty()) throw invalid("quoteOf", "인용할 글을 찾을 수 없어요.");
+        }
+    }
+
+    // 서버 시각을 시간대가 붙은 ISO 문자열로 (화면이 Date.parse로 정확히 비교하도록)
+    private static String iso(LocalDateTime time) {
+        return time.atZone(ZoneId.systemDefault()).toOffsetDateTime().toString();
+    }
+
+    private static Long parseId(String id) {
+        return parsePrefixed(id, PostResponse.ID_PREFIX);
+    }
+
+    private static Long parseMemberId(String id) {
+        return parsePrefixed(id, MemberResponse.ID_PREFIX);
+    }
+
+    private static Long parsePrefixed(String id, String prefix) {
+        try {
+            if (id != null && id.startsWith(prefix)) return Long.valueOf(id.substring(prefix.length()));
+        } catch (NumberFormatException ignored) {
+            // 아래에서 404
+        }
+        throw new ApiException(ErrorCode.NOT_FOUND);
+    }
+
+    private static ApiException invalid(String field, String message) {
+        return new ApiException(ErrorCode.INVALID_INPUT, message, Map.of(field, message));
+    }
+}

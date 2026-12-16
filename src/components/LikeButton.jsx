@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import styled, { keyframes } from 'styled-components'
+import { isServerPost, setLike } from '../api/posts.js'
 import Icon from './Icon.jsx'
 
 // 좋아요: 화면 상태만 바뀐다 (PRD: 저장하지 않음)
@@ -33,18 +34,30 @@ const Btn = styled.button`
   }
 `
 
-function LikeButton({ count }) {
-  const [liked, setLiked] = useState(false)
+// 서버 글: 서버에 저장한다 (한 사람이 한 번만). 예시 글: 화면에서만 켜고 끈다.
+function LikeButton({ post }) {
+  const server = isServerPost(post.id)
+  const [state, setState] = useState({ liked: Boolean(post.likedByMe), count: post.likes ?? 0 })
+  const [busy, setBusy] = useState(false)
 
-  const toggle = (e) => {
+  const toggle = async (e) => {
     e.stopPropagation() // 카드 클릭(상세 이동)으로 번지지 않게
-    setLiked((v) => !v)
+    if (!server) return setState((s) => ({ liked: !s.liked, count: s.count + (s.liked ? -1 : 1) }))
+    if (busy) return
+    setBusy(true)
+    try {
+      const result = await setLike(post.id, !state.liked)
+      setState({ liked: result.active, count: result.count })
+    } catch {
+      // 실패하면 그대로 둔다 (서버가 꺼졌거나 로그인이 끝남)
+    }
+    setBusy(false)
   }
 
   return (
-    <Btn type="button" $liked={liked} aria-pressed={liked} aria-label="좋아요" onClick={toggle}>
+    <Btn type="button" $liked={state.liked} aria-pressed={state.liked} aria-label="좋아요" onClick={toggle}>
       <Icon name="heart" size={20} />
-      {count + (liked ? 1 : 0)}
+      {state.count}
     </Btn>
   )
 }
