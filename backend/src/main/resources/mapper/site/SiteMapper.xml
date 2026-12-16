@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibesns.site.mapper.SiteMapper">
+
+    <sql id="columns">
+        SELECT s.site_id, s.owner_id, m.handle AS owner_handle, m.example_key AS owner_key, s.slot, s.template_id,
+               s.title, s.description, s.cover_image, s.published, s.example_key, s.updated_at
+        FROM sites s
+        JOIN members m ON m.member_id = s.owner_id
+    </sql>
+
+    <select id="findByOwner" resultType="com.vibesns.site.mapper.SiteRow">
+        <include refid="columns"/>
+        WHERE s.owner_id = #{ownerId}
+        <if test="publishedOnly">AND s.published = TRUE</if>
+        ORDER BY s.slot
+    </select>
+
+    <select id="findById" resultType="com.vibesns.site.mapper.SiteRow">
+        <include refid="columns"/>
+        WHERE s.site_id = #{siteId}
+    </select>
+
+    <select id="findIdByExampleKey" resultType="long">
+        SELECT site_id FROM sites WHERE example_key = #{exampleKey}
+    </select>
+
+    <select id="findSlots" resultType="int">
+        SELECT slot FROM sites WHERE owner_id = #{ownerId} ORDER BY slot
+    </select>
+
+    <select id="lockOwner" resultType="long">
+        SELECT member_id FROM members WHERE member_id = #{ownerId} FOR UPDATE
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="siteId" keyColumn="site_id">
+        INSERT INTO sites (owner_id, slot, template_id, title, cover_image)
+        VALUES (#{ownerId}, #{slot}, #{templateId}, #{title}, #{coverImage})
+    </insert>
+
+    <update id="update">
+        UPDATE sites
+        SET title = #{title}, description = #{description}, cover_image = #{coverImage},
+            updated_at = CURRENT_TIMESTAMP(6)
+        WHERE site_id = #{siteId}
+    </update>
+
+    <update id="publish">
+        UPDATE sites SET published = TRUE, updated_at = CURRENT_TIMESTAMP(6) WHERE site_id = #{siteId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM sites WHERE site_id = #{siteId}
+    </delete>
+
+    <select id="findMainSiteId" resultType="long">
+        SELECT main_site_id FROM members WHERE member_id = #{ownerId}
+    </select>
+
+    <update id="updateMainSite">
+        UPDATE members SET main_site_id = #{siteId} WHERE member_id = #{ownerId}
+    </update>
+
+    <delete id="deleteAllOf">
+        DELETE FROM sites WHERE owner_id = #{ownerId}
+    </delete>
+</mapper>

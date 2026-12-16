@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPlans } from '../api/plans.js'
-import { pickMainSite, toSiteUrl } from '../api/sites.js'
+import { pickMainSite, setMainSite, toSiteUrl } from '../api/sites.js'
 import { getTemplates } from '../api/templates.js'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
@@ -252,7 +252,6 @@ function Sites() {
   const plan = usePlanStore((s) => s.plan)
   const allSites = useSiteStore((s) => s.mySites)
   const mainSiteId = useSiteStore((s) => s.mainSiteId)
-  const setMainSite = useSiteStore((s) => s.setMainSite)
   const [data, setData] = useState(null)
   const [upsellOpen, setUpsellOpen] = useState(false)
 
@@ -341,7 +340,7 @@ function Sites() {
                   ) : (
                     <>
                       <span>프로필 맨 위에 걸 사이트</span>
-                      <button type="button" onClick={() => setMainSite(site.id)}>
+                      <button type="button" onClick={() => setMainSite(site.id).catch(() => {})}>
                         대표로 설정
                       </button>
                     </>

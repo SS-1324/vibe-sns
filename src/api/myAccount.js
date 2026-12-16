@@ -1,17 +1,27 @@
 import { useAuthStore } from '../store/useAuthStore.js'
-import { useSiteStore } from '../store/useSiteStore.js'
 import { isHandleTaken } from './account.js'
 import { ApiError } from './http.js'
 import { changeMyHandle, changeMyPassword, updateMyProfile, withdrawMe } from './members.js'
 import { isServerMode } from './mode.js'
+import { afterHandleChange } from './sites.js'
 
 // 내 계정 (설정 화면). 서버 로그인이면 서버에서, 데모 둘러보기면 이 브라우저에서만 처리한다.
 // 화면은 accountOptions()가 알려 주는 대로 칸을 보여 주고, 아래 함수만 부른다.
 
 export function accountOptions() {
   return isServerMode()
-    ? { canEditProfile: true, withdrawNeedsPassword: true, withdrawNote: '서버의 계정도 탈퇴 처리돼요. 같은 아이디 · 비밀번호로 다시 로그인할 수 없어요.' }
-    : { canEditProfile: false, withdrawNeedsPassword: false, withdrawNote: '데모 둘러보기라 서버의 계정은 없어요.' }
+    ? {
+        canEditProfile: true,
+        withdrawNeedsPassword: true,
+        dataPlace: '서버',
+        withdrawNote: '서버의 계정도 탈퇴 처리돼요. 같은 아이디 · 비밀번호로 다시 로그인할 수 없어요.',
+      }
+    : {
+        canEditProfile: false,
+        withdrawNeedsPassword: false,
+        dataPlace: '이 브라우저',
+        withdrawNote: '데모 둘러보기라 서버의 계정은 없어요.',
+      }
 }
 
 // 아이디 바꾸기 → 바뀐 아이디. 실패하면 ApiError(fieldErrors.handle)
@@ -25,7 +35,7 @@ export async function changeHandle(next) {
     throw new ApiError('HANDLE_TAKEN', text, { fieldErrors: { handle: text } })
   }
   setHandle(next)
-  useSiteStore.getState().renameSubdomains(current, next)
+  await afterHandleChange(current, next)
   return next
 }
 

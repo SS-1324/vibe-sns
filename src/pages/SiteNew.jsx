@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPlans } from '../api/plans.js'
+import { createSite } from '../api/sites.js'
 import { getTemplates } from '../api/templates.js'
-import { handleOf } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
@@ -185,15 +185,22 @@ const SheetActions = styled.div`
   gap: ${({ theme }) => theme.layout.space.sm};
 `
 
+const ErrorText = styled.p`
+  margin: 0 0 ${({ theme }) => theme.layout.space.sm};
+  color: #d64545;
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+`
+
 function SiteNew() {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
   const plan = usePlanStore((s) => s.plan)
   const allSites = useSiteStore((s) => s.mySites)
-  const addSite = useSiteStore((s) => s.addSite)
   const [data, setData] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [lockedTemplate, setLockedTemplate] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -217,20 +224,18 @@ function SiteNew() {
     setSelectedId(template.id)
   }
 
-  const create = () => {
-    if (!selected || full) return
-    // 주소: 첫 사이트는 아이디, 두 번째부터는 아이디-번호 (프리미엄만 해당)
-    const handle = handleOf(me)
-    const subdomain = mySites.length === 0 ? handle : `${handle}-${mySites.length + 1}`
-    const site = addSite({
-      ownerId: me.id,
-      templateId: selected.id,
-      title: `${me.name}의 ${selected.name}`,
-      description: '',
-      coverImage: selected.thumbnail,
-      subdomain,
-    })
-    navigate(`/sites/${site.id}/edit`, { replace: true })
+  // 주소(첫 사이트는 아이디, 두 번째부터 아이디-번호)와 한도 검사는 api · 서버가 맡는다
+  const create = async () => {
+    if (!selected || full || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const site = await createSite(selected)
+      navigate(`/sites/${site.id}/edit`, { replace: true })
+    } catch (err) {
+      setError(err.fieldErrors?.templateId ?? err.message)
+      setBusy(false)
+    }
   }
 
   return (
@@ -296,8 +301,9 @@ function SiteNew() {
 
       {!full && (
         <Footer>
-          <Button type="button" disabled={!selected} onClick={create}>
-            {selected ? '이 템플릿으로 만들기' : '템플릿을 골라 주세요'}
+          {error && <ErrorText role="alert">{error}</ErrorText>}
+          <Button type="button" disabled={!selected || busy} onClick={create}>
+            {busy ? '만드는 중…' : selected ? '이 템플릿으로 만들기' : '템플릿을 골라 주세요'}
           </Button>
         </Footer>
       )}

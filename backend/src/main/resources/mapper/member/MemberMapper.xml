@@ -4,7 +4,7 @@
 
     <sql id="columns">
         member_id, handle, password_hash, name, bio, avatar_url, status,
-        failed_login_count, locked_until, created_at, example_key
+        failed_login_count, locked_until, created_at, example_key, plan
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="memberId" keyColumn="member_id">

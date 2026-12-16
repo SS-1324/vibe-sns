@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { restoreSession } from '../api/auth.js'
 import '../api/myThemes.js' // 로그인 상태가 바뀌면 내 테마 · 요금제를 다시 받는다
+import '../api/sites.js' // 로그인 상태가 바뀌면 내 사이트를 다시 받는다
+import { useSiteStore } from '../store/useSiteStore.js'
 import { useThemeStore } from '../store/useThemeStore.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 
@@ -11,8 +13,10 @@ function RequireAuth() {
   const user = useAuthStore((s) => s.user)
   const restored = useAuthStore((s) => s.restored)
   const seenOnboarding = useAuthStore((s) => s.seenOnboarding)
-  // 내 테마를 받는 동안은 기다린다 (기본 테마가 잠깐 보였다가 바뀌지 않게)
-  const syncing = useThemeStore((s) => s.syncing)
+  // 내 테마 · 사이트를 받는 동안은 기다린다 (기본 테마나 빈 목록이 잠깐 보였다가 바뀌지 않게)
+  const themesSyncing = useThemeStore((s) => s.syncing)
+  const sitesSyncing = useSiteStore((s) => s.syncing)
+  const syncing = themesSyncing || sitesSyncing
 
   useEffect(() => {
     if (!restored) restoreSession()

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import styled from 'styled-components'
-import { toSiteUrl } from '../api/sites.js'
+import { editSite, publishSite, toSiteUrl } from '../api/sites.js'
 import { getTemplate } from '../api/templates.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
@@ -208,13 +208,20 @@ const Notice = styled.div`
   }
 `
 
+const ErrorText = styled.p`
+  margin: 0;
+  color: #d64545;
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+`
+
 function SiteEdit() {
   const { id } = useParams()
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
   const site = useSiteStore((s) => s.mySites.find((x) => x.id === id && x.ownerId === me.id))
-  const updateSite = useSiteStore((s) => s.updateSite)
-  const publishSite = useSiteStore((s) => s.publishSite)
+  const syncing = useSiteStore((s) => s.syncing)
+  const saveError = useSiteStore((s) => s.saveError)
+  const [publishError, setPublishError] = useState('')
   const [template, setTemplate] = useState(null)
   const [mode, setMode] = useState('mobile')
   const [publishedOpen, setPublishedOpen] = useState(false)
@@ -231,6 +238,7 @@ function SiteEdit() {
     }
   }, [templateId])
 
+  if (!site && syncing) return <BackBar title="사이트 편집" fallback="/sites" />
   if (!site) {
     return (
       <>
@@ -243,12 +251,17 @@ function SiteEdit() {
     )
   }
 
-  const change = (key, limit) => (e) => updateSite(site.id, { [key]: e.target.value.slice(0, limit) })
+  const change = (key, limit) => (e) => editSite(site.id, { [key]: e.target.value.slice(0, limit) })
   const url = toSiteUrl(site.subdomain)
 
-  const publish = () => {
-    publishSite(site.id)
-    setPublishedOpen(true)
+  const publish = async () => {
+    setPublishError('')
+    try {
+      await publishSite(site.id)
+      setPublishedOpen(true)
+    } catch (err) {
+      setPublishError(err.fieldErrors?.title ?? err.message)
+    }
   }
 
   return (
@@ -307,7 +320,7 @@ function SiteEdit() {
                   aria-checked={site.coverImage === src}
                   aria-label={i === 0 && template ? '템플릿 기본 이미지' : `예시 이미지 ${i}`}
                   $selected={site.coverImage === src}
-                  onClick={() => updateSite(site.id, { coverImage: src })}
+                  onClick={() => editSite(site.id, { coverImage: src })}
                 >
                   <img src={src} alt="" />
                 </CoverOption>
@@ -331,6 +344,7 @@ function SiteEdit() {
           <SitePreview site={site} kind={template?.kind ?? site.templateId} mode={mode} />
         </Section>
 
+        {(saveError || publishError) && <ErrorText role="alert">{publishError || `저장하지 못했어요: ${saveError}`}</ErrorText>}
         <Button type="button" onClick={publish} disabled={!site.title.trim()}>
           {site.published ? '변경 내용 공개하기' : '공개하기'}
         </Button>

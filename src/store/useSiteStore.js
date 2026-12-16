@@ -1,36 +1,49 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { useAuthStore } from './useAuthStore.js'
 
-// 내가 웹페이지 빌더로 만든 사이트.
-// (PRD 3절 목록에는 없지만, "두 번째 사이트 → 프리미엄 안내" 완료 기준을 확인하려면 저장이 필요하다)
+// 내가 웹페이지 빌더로 만든 사이트와 대표 사이트.
+// 채우고 바꾸는 일은 src/api/sites.js가 한다 (서버 로그인이면 서버에서, 데모면 이 브라우저에서).
+// 브라우저에는 데모 둘러보기의 사이트(demo)만 저장한다. 서버 로그인의 사이트는 로그인할 때마다 서버에서 받는다.
+
+const EMPTY = { mySites: [], mainSiteId: null }
+
+const clean = (state) => ({
+  mySites: Array.isArray(state?.mySites) ? state.mySites : [],
+  mainSiteId: state?.mainSiteId ?? null,
+})
+
 export const useSiteStore = create(
   persist(
     (set, get) => ({
-      mySites: [],
-      // 프로필 헤더에 올라갈 대표 사이트 (null이면 처음 만든 사이트)
-      mainSiteId: null,
+      ...EMPTY,
+      demo: EMPTY, // 데모 둘러보기의 사이트 (저장)
+      syncing: false, // 서버에서 내 사이트를 받는 중
+      saveError: '', // 자동 저장이 실패했을 때 안내
 
-      // site: { ownerId, templateId, title, description, coverImage, subdomain }
-      addSite: (site) => {
-        const created = { ...site, id: `site-${Date.now()}`, published: false }
-        set({ mySites: [...get().mySites, created] })
-        return created
+      // 목록 · 대표 사이트를 통째로 바꾼다. demo: true면 데모 저장 값도 같이
+      setSites: (state, { demo = false } = {}) => {
+        const next = clean(state)
+        set(demo ? { ...next, demo: next } : next)
       },
-      updateSite: (id, changes) =>
-        set({ mySites: get().mySites.map((s) => (s.id === id ? { ...s, ...changes } : s)) }),
-      setMainSite: (id) => set({ mainSiteId: id }),
-      // 아이디를 바꾸면 내 사이트 주소도 바뀐다: 옛아이디 → 새아이디, 옛아이디-2 → 새아이디-2
-      renameSubdomains: (from, to) =>
-        set({
-          mySites: get().mySites.map((s) =>
-            s.subdomain === from || s.subdomain.startsWith(`${from}-`)
-              ? { ...s, subdomain: to + s.subdomain.slice(from.length) }
-              : s,
-          ),
-        }),
-      publishSite: (id) =>
-        set({ mySites: get().mySites.map((s) => (s.id === id ? { ...s, published: true } : s)) }),
+      // 사이트 하나의 칸을 바꾼다 (편집 중 바로 화면에 보이게)
+      patchSite: (id, changes, { demo = false } = {}) => {
+        const mySites = get().mySites.map((s) => (s.id === id ? { ...s, ...changes } : s))
+        set(demo ? { mySites, demo: { ...get().demo, mySites } } : { mySites })
+      },
+      setSyncing: (syncing) => set({ syncing }),
+      setSaveError: (saveError) => set({ saveError }),
     }),
-    { name: 'vibe-sns:sites' },
+    {
+      name: 'vibe-sns:sites',
+      version: 1,
+      partialize: ({ demo }) => ({ demo }),
+      // 예전(0)에는 사이트를 바로 저장했다 → 데모 값으로 옮긴다
+      migrate: (persisted, version) => (version < 1 ? { demo: clean(persisted) } : persisted),
+      merge: (persisted, current) => {
+        const demo = clean(persisted?.demo)
+        return { ...current, demo, ...(useAuthStore.getState().mode === 'demo' ? demo : {}) }
+      },
+    },
   ),
 )

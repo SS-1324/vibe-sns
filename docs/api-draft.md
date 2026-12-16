@@ -200,3 +200,29 @@
 - **디자인 안전 검사**: 서버는 테마 디자인을 내보낼 때마다 화면 `sanitizeDesign`과 같은 규칙으로 거른다 (색은 `#RRGGBB`, 폰트 이름은 글자 · 숫자 · 공백 · 쉼표 · 따옴표 · 하이픈, 이미지는 `/mock/…` 경로만, 아이콘 모양은 세 가지). 규칙에 맞지 않는 값은 기본 테마 값으로 바꾼다
 - 판매 수 `sales` = 예시 숫자 + 실제로 받은 사람 수
 - 탈퇴하면 받은 테마 · 결제 기록을 지우고 요금제를 무료로 돌린다
+
+## 웹사이트 (T47)
+
+주소는 저장하지 않는다. 사이트마다 "몇 번째 사이트인지(slot)"만 두고, 주인의 지금 아이디로 주소를 만든다 (1번은 `아이디`, 2번부터 `아이디-2` …). 그래서 아이디를 바꾸면 주소도 함께 바뀐다.
+
+| 방식 | 주소 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/sites?owner={id}` | 공개 | 그 사람의 사이트. 공개한 것만 (본인이면 작성 중인 것도) |
+| GET | `/members/me/sites` | 필요 | `{ sites: [...], mainSiteId }` (`mainSiteId`가 없으면 처음 만든 사이트가 대표) |
+| POST | `/members/me/sites` | 필요 | 본문 `{ templateId }` → 만든 사이트. 제목은 "이름의 템플릿 이름", 표지는 템플릿 이미지 |
+| PATCH | `/members/me/sites/{id}` | 필요 | 자동 저장. 본문 `{ title?, description?, coverImage? }` (빠진 칸은 그대로) |
+| POST | `/members/me/sites/{id}/publish` | 필요 | 공개. 제목이 비어 있으면 `INVALID_INPUT`(`fieldErrors.title`) |
+| PUT | `/members/me/main-site` | 필요 | 본문 `{ siteId }` (`null`이면 처음 만든 사이트) → `/members/me/sites`와 같은 모양 |
+| DELETE | `/members/me/sites/{id}` | 필요 | 삭제 → `/members/me/sites`와 같은 모양. 대표 사이트였으면 대표가 풀린다 |
+
+**사이트 모양**
+```json
+{ "id": "s-4", "ownerId": "m-225", "templateId": "game", "title": "점프 토끼 게임장", "description": "",
+  "coverImage": "/mock/templates/game.svg", "subdomain": "rabbit-maker", "published": true,
+  "updatedAt": "2026-12-16T16:50:36.670069+09:00" }
+```
+- 예시 사이트 id는 이름표(`site-minji`), 새 사이트는 `s-번호`
+- **서버가 검사하는 것**: 무료는 사이트 1개 · 프리미엄 5개 (`SITE_LIMIT` 403), 무료 회원의 프리미엄 템플릿 (`PREMIUM_TEMPLATE` 403), 없는 템플릿 (`INVALID_INPUT`), 제목 40자 · 소개 100자, 표지는 `/mock/…` 이미지 경로만
+- 남의 사이트를 고치거나 지우려 하면 404 (있는지도 알려 주지 않는다)
+- 탈퇴하면 사이트를 모두 지운다
+- 회원 응답(`/members/{id}`, `/members/me`)에 요금제 `plan`(`free` · `premium`)이 함께 온다 (프로필의 프리미엄 표시)

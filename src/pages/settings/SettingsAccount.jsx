@@ -218,7 +218,7 @@ function Withdraw() {
         <BottomSheet label="탈퇴 안내" onClose={close}>
           <h2>탈퇴하면 이렇게 돼요</h2>
           <Bullets>
-            <li>이 브라우저에 저장된 내 글·리포스트·사이트·받은 테마·DM·설정이 모두 지워져요.</li>
+            <li>{options.dataPlace}에 저장된 내 글·리포스트·사이트·받은 테마·DM·설정이 모두 지워져요.</li>
             <li>지운 데이터는 되돌릴 수 없어요.</li>
             <li>{options.withdrawNote}</li>
           </Bullets>
@@ -285,7 +285,7 @@ function SettingsAccount() {
       </Group>
       <Group aria-label="탈퇴">
         <h2>탈퇴</h2>
-        <p>탈퇴하면 이 브라우저에 저장된 내 데이터가 모두 지워져요.</p>
+        <p>탈퇴하면 {accountOptions().dataPlace}에 저장된 내 데이터가 모두 지워져요.</p>
         <Withdraw />
       </Group>
     </>

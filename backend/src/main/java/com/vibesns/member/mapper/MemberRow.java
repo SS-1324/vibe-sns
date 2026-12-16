@@ -16,6 +16,7 @@ public class MemberRow {
     private LocalDateTime lockedUntil;
     private LocalDateTime createdAt;
     private String exampleKey;
+    private String plan;
 
     /** 로그인할 수 있는 회원 (예시 회원 · 탈퇴 회원은 아님) */
     public boolean isActive() {
@@ -28,6 +29,10 @@ public class MemberRow {
     }
 
     public String getExampleKey() { return exampleKey; }
+
+    public String getPlan() { return plan; }
+
+    public void setPlan(String plan) { this.plan = plan; }
     public void setExampleKey(String exampleKey) { this.exampleKey = exampleKey; }
 
     public Long getMemberId() { return memberId; }

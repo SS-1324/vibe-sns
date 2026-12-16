@@ -29,6 +29,10 @@ public enum ErrorCode {
     // 테마 · 요금제
     THEME_NOT_OWNED(HttpStatus.FORBIDDEN, "받은 테마만 적용할 수 있어요."),
 
+    // 웹사이트
+    SITE_LIMIT(HttpStatus.FORBIDDEN, "지금 요금제로 만들 수 있는 사이트를 모두 만들었어요. 프리미엄에서 더 만들 수 있어요."),
+    PREMIUM_TEMPLATE(HttpStatus.FORBIDDEN, "프리미엄 템플릿이에요. 프리미엄에서 쓸 수 있어요."),
+
     // 이미지
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "올릴 수 없는 사진이에요."),
 
