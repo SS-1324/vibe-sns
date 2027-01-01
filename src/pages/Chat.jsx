@@ -154,6 +154,15 @@ const Composer = styled.form`
   }
 `
 
+// 맨 아래로 이동할 때의 도착점. 떠 있는 입력창(60px)과 하단 탭(64px)에 마지막 메시지가 가려지지 않을 만큼 띄운다
+const End = styled.li`
+  scroll-margin-bottom: calc(124px + env(safe-area-inset-bottom));
+
+  @media (min-width: ${({ theme }) => theme.layout.wide}) {
+    scroll-margin-bottom: 60px;
+  }
+`
+
 const IconBtn = styled.button`
   display: flex;
   flex-shrink: 0;
@@ -270,10 +279,13 @@ function Chat() {
     }
   }, [missing])
 
-  // 새 메시지가 생기면 맨 아래로
+  // 새 메시지가 생기면 맨 아래로. 마지막이 글 카드면 글이 펼쳐진 뒤에 한 번 더.
+  // (개수가 아니라 마지막 메시지를 봐서 "이전 메시지 보기"를 눌렀을 때는 움직이지 않는다)
+  const last = messages.at(-1)
+  const lastReady = last?.kind !== 'post' || last.content in posts
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
-  }, [messages.length])
+  }, [last?.id, lastReady])
 
   if (ready && !partner) {
     return (
@@ -371,7 +383,7 @@ function Chat() {
             </Line>,
           ]
         })}
-        <li ref={endRef} aria-hidden="true" />
+        <End ref={endRef} aria-hidden="true" />
       </List>
 
       {error && <SendError role="alert">{error}</SendError>}
