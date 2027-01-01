@@ -27,6 +27,9 @@ public interface NotificationMapper {
 
     void insertMuted(@Param("memberId") Long memberId, @Param("type") String type);
 
+    /** 글을 지울 때: 그 글을 가리키는 알림 */
+    void deleteByPost(@Param("postId") Long postId);
+
     /** 탈퇴할 때: 이 회원이 받거나 만든 알림을 지운다 (알림 설정은 deleteMuted) */
     void deleteAllOf(@Param("memberId") Long memberId);
 }

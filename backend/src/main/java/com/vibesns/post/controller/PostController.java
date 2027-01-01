@@ -61,6 +61,13 @@ public class PostController {
         return ApiResponse.ok(postService.get(id, memberId));
     }
 
+    /** 내 글 완전히 지우기 (남의 글이면 403) */
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> delete(@AuthenticationPrincipal Long memberId, @PathVariable String id) {
+        postService.delete(memberId, id);
+        return ApiResponse.ok();
+    }
+
     @PutMapping("/{id}/like")
     public ApiResponse<ToggleResponse> like(@AuthenticationPrincipal Long memberId, @PathVariable String id) {
         return ApiResponse.ok(postService.like(memberId, id, true));

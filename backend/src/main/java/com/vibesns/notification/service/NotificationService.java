@@ -50,6 +50,11 @@ public class NotificationService {
         notificationMapper.delete(recipientId, actorId, type, postId);
     }
 
+    /** 글을 지울 때 */
+    public void forgetPost(Long postId) {
+        notificationMapper.deleteByPost(postId);
+    }
+
     public List<NotificationResponse> list(Long memberId) {
         return notificationMapper.findFor(memberId, LIST_LIMIT).stream().map(NotificationService::toResponse).toList();
     }

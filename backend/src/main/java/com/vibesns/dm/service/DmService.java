@@ -93,10 +93,7 @@ public class DmService {
                 }
                 text = content;
             }
-            case "post" -> {
-                PostResponse post = postService.get(content, memberId); // 없거나 보이지 않는 글이면 404
-                postId = publicIds.postId(post.id());
-            }
+            case "post" -> postId = postService.lockForShare(content); // 없거나 보이지 않는 글이면 404
             default -> throw invalid("kind", "보낼 수 없는 종류예요.");
         }
         Long conversationId = conversationOf(memberId, partnerId);
@@ -153,7 +150,9 @@ public class DmService {
 
     private static MessageResponse toResponse(MessageRow row) {
         if (row == null) return null;
-        String content = "post".equals(row.kind()) ? PostResponse.publicId(row.postId(), row.postKey()) : row.content();
+        // 공유한 글이 지워졌으면 content가 null이다
+        String content = !"post".equals(row.kind()) ? row.content()
+                : row.postId() == null ? null : PostResponse.publicId(row.postId(), row.postKey());
         return new MessageResponse(ID_PREFIX + row.messageId(), MemberResponse.publicId(row.senderId(), row.senderKey()),
                 row.kind(), content, row.createdAt().atZone(ZoneId.systemDefault()).withZoneSameInstant(SEOUL)
                         .toOffsetDateTime().toString());

@@ -164,6 +164,73 @@ class PostTest extends ApiTestSupport {
         mockMvc.perform(get("/api/v1/posts/feed").param("cursor", "garbage!")).andExpect(status().isBadRequest());
     }
 
+    private ResultActions remove(String token, String postId) throws Exception {
+        return mockMvc.perform(delete("/api/v1/posts/" + postId).header("Authorization", "Bearer " + token));
+    }
+
+    private String dm(String token, String partnerId, String postId) throws Exception {
+        return mockMvc.perform(post("/api/v1/dm/" + partnerId + "/messages").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"post\",\"content\":\"" + postId + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void 글은_쓴_사람만_지울_수_있다() throws Exception {
+        String postId = id(write(alice, "지키는 글"));
+        mockMvc.perform(delete("/api/v1/posts/" + postId)).andExpect(status().isUnauthorized());
+        remove(bob, postId).andExpect(status().isForbidden());
+        remove(bob, "post-1").andExpect(status().isForbidden());
+        remove(alice, "p-999999").andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/posts/" + postId)).andExpect(status().isOk());
+    }
+
+    @Test
+    void 지운_글은_사라지고_인용과_DM은_남는다() throws Exception {
+        ResultActions written = write(alice, "지울 글", photo(1));
+        String postId = id(written);
+        String aliceId = JsonPath.read(written.andReturn().getResponse().getContentAsString(), "$.data.authorId");
+        for (String action : List.of("like", "repost")) {
+            mockMvc.perform(put("/api/v1/posts/" + postId + "/" + action).header("Authorization", "Bearer " + bob))
+                    .andExpect(status().isOk());
+        }
+        String quoteId = id(mockMvc.perform(multipart("/api/v1/posts").param("text", "인용").param("quoteOf", postId)
+                .header("Authorization", "Bearer " + bob)));
+        dm(bob, aliceId, postId);
+        write(alice, "남는 글");
+        mockMvc.perform(get("/api/v1/posts/feed").param("author", aliceId)).andExpect(jsonPath("$.data.postCount").value(2));
+
+        remove(alice, postId).andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/posts/" + postId)).andExpect(status().isNotFound());
+        remove(alice, postId).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/posts/feed").param("author", aliceId))
+                .andExpect(jsonPath("$.data.postCount").value(1))
+                .andExpect(jsonPath("$.data.items.length()").value(1));
+        mockMvc.perform(get("/api/v1/posts/feed")).andExpect(jsonPath("$.data.postCount").doesNotExist());
+        mockMvc.perform(get("/api/v1/posts/" + quoteId)).andExpect(jsonPath("$.data.quoteOf").value(postId));
+        // 지운 글의 좋아요 · 리포스트 알림은 사라지고, 인용한 글을 가리키는 알림은 남는다
+        mockMvc.perform(get("/api/v1/notifications").header("Authorization", "Bearer " + alice))
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].type").value("quote"));
+        mockMvc.perform(get("/api/v1/dm").header("Authorization", "Bearer " + alice))
+                .andExpect(jsonPath("$.data[0].last.kind").value("post"))
+                .andExpect(jsonPath("$.data[0].last.content").doesNotExist());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void 글을_지우면_사진_파일도_지운다() throws Exception {
+        try {
+            ResultActions written = write(alice, "사진 글", photo(1));
+            String url = JsonPath.read(written.andReturn().getResponse().getContentAsString(), "$.data.photos[0]");
+            mockMvc.perform(get(url)).andExpect(status().isOk());
+            remove(alice, id(written)).andExpect(status().isOk());
+            mockMvc.perform(get(url)).andExpect(status().isNotFound());
+        } finally {
+            cleanUp();
+        }
+    }
+
     @Test
     void 탈퇴한_사람의_글은_피드에서_빠진다() throws Exception {
         write(bob, "곧 탈퇴");
@@ -189,10 +256,14 @@ class PostTest extends ApiTestSupport {
         mockMvc.perform(get(photoUrl)).andExpect(status().isNotFound());
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_images WHERE url = ?", Integer.class, photoUrl))
                 .isZero();
-        // 커밋한 것 정리: 다른 테스트의 글 · 회원 수에 섞이지 않게
+        cleanUp();
+    }
+
+    // 커밋한 것 정리: 다른 테스트의 글 · 회원 수에 섞이지 않게
+    private void cleanUp() throws Exception {
         withdraw(alice, "secret123");
         withdraw(bob, "secret123");
-        jdbcTemplate.update("DELETE FROM posts WHERE text = '곧 떠나요'");
+        jdbcTemplate.update("DELETE FROM posts WHERE text IN ('곧 떠나요', '사진 글')");
         jdbcTemplate.update("DELETE FROM members WHERE status = 'WITHDRAWN'");
     }
 

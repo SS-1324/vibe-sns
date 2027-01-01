@@ -55,6 +55,10 @@
         INSERT INTO notification_mutes (member_id, type) VALUES (#{memberId}, #{type})
     </insert>
 
+    <delete id="deleteByPost">
+        DELETE FROM notifications WHERE post_id = #{postId}
+    </delete>
+
     <delete id="deleteAllOf">
         DELETE FROM notifications WHERE recipient_id = #{memberId} OR actor_id = #{memberId}
     </delete>

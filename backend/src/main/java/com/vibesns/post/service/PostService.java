@@ -84,6 +84,21 @@ public class PostService {
         return get(holder.getPostId(), memberId);
     }
 
+    /**
+     * 내 글 완전히 지우기: 글 · 좋아요 · 리포스트 · 이 글을 가리키는 알림 · 올린 사진 파일.
+     * 인용한 글과 DM 메시지는 남고, 화면이 "삭제된 글"로 보여 준다.
+     */
+    @Transactional
+    public void delete(Long memberId, String id) {
+        Long postId = publicIds.postId(id);
+        Long author = lock(postId);
+        if (!author.equals(memberId)) throw new ApiException(ErrorCode.FORBIDDEN, "내가 쓴 글만 지울 수 있어요.", Map.of());
+        postMapper.findImageUrlsOfPost(postId).forEach(imageStorage::deleteLater);
+        notificationService.forgetPost(postId);
+        postMapper.detachFromMessages(postId);
+        postMapper.deletePost(postId); // 사진 기록 · 좋아요 · 리포스트는 함께 지워진다 (ON DELETE CASCADE)
+    }
+
     public PostResponse get(String id, Long viewerId) {
         return get(publicIds.postId(id), viewerId);
     }
@@ -126,7 +141,9 @@ public class PostService {
                         MemberResponse.publicId(r.actorId(), r.actorKey()), iso(r.actAt())))
                 .toList();
         String next = hasMore ? FeedCursor.encode(rows.get(rows.size() - 1)) : null;
-        return new FeedResponse(items, posts, List.copyOf(reposters.values()), next);
+        // 프로필의 글 수: 첫 쪽에서만 센다
+        Integer postCount = actorId != null && (cursor == null || cursor.isBlank()) ? postMapper.countByMember(actorId) : null;
+        return new FeedResponse(items, posts, List.copyOf(reposters.values()), next, postCount);
     }
 
     // 글 검색 (최근 SEARCH_LIMIT개까지). 대소문자는 가리지 않는다.
@@ -141,8 +158,7 @@ public class PostService {
     @Transactional
     public ToggleResponse like(Long memberId, String id, boolean on) {
         Long postId = publicIds.postId(id);
-        get(postId, memberId); // 없는 글이면 404
-        Long author = authorOf(postId);
+        Long author = lock(postId);
         if (on) {
             if (insertOnce(() -> postMapper.existsLike(postId, memberId), () -> postMapper.insertLike(postId, memberId))) {
                 notificationService.notify(author, memberId, NotificationService.LIKE, postId);
@@ -158,8 +174,7 @@ public class PostService {
     @Transactional
     public ToggleResponse repost(Long memberId, String id, boolean on) {
         Long postId = publicIds.postId(id);
-        get(postId, memberId);
-        Long author = authorOf(postId);
+        Long author = lock(postId);
         if (on) {
             if (insertOnce(() -> postMapper.existsRepost(postId, memberId), () -> postMapper.insertRepost(postId, memberId))) {
                 notificationService.notify(author, memberId, NotificationService.REPOST, postId);
@@ -176,6 +191,24 @@ public class PostService {
     public void forgetPhotos(Long memberId) {
         postMapper.findImageUrlsOf(memberId).forEach(imageStorage::deleteLater);
         postMapper.deleteImagesOf(memberId);
+    }
+
+    /**
+     * 글을 잠그고 글쓴이 번호를 돌려준다 (없거나 보이지 않는 글이면 404). 트랜잭션 안에서만 쓴다.
+     * 글을 가리키는 것(좋아요 · 리포스트 · 인용 · 공유)을 새로 만들 때와 지울 때 모두 먼저 잠가서, 지우는 사이에 끼어들지 못하게 한다.
+     */
+    private Long lock(Long postId) {
+        if (postMapper.lockAuthor(postId) == null) throw new ApiException(ErrorCode.NOT_FOUND);
+        Long author = authorOf(postId);
+        if (author == null) throw new ApiException(ErrorCode.NOT_FOUND);
+        return author;
+    }
+
+    /** DM으로 공유할 글: 잠그고 글 번호를 돌려준다 (없는 글이면 404) */
+    public Long lockForShare(String id) {
+        Long postId = publicIds.postId(id);
+        lock(postId);
+        return postId;
     }
 
     // 이미 눌렀으면 아무것도 하지 않는다. 동시에 두 번 눌러도 기본 키(글, 회원)가 두 번째를 막는다.
@@ -224,7 +257,7 @@ public class PostService {
     private Long checkQuote(String quoteOf) {
         try {
             Long id = publicIds.postId(quoteOf);
-            if (load(List.of(id), null).isEmpty()) throw new ApiException(ErrorCode.NOT_FOUND);
+            lock(id);
             return id;
         } catch (ApiException e) {
             throw invalid("quoteOf", "인용할 글을 찾을 수 없어요.");

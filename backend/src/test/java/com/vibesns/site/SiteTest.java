@@ -92,6 +92,11 @@ class SiteTest extends ApiTestSupport {
         mockMvc.perform(get("/api/v1/sites").param("owner", aliceId))
                 .andExpect(jsonPath("$.data[0].title").value("내 그림방"));
 
+        // 공개한 뒤에는 제목을 비울 수 없다
+        mockMvc.perform(as(alice, patch("/api/v1/members/me/sites/" + id)).content("{\"title\":\"  \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fieldErrors.title").exists());
+
         mockMvc.perform(as(alice, put("/api/v1/members/me/main-site")).content("{\"siteId\":\"" + id + "\"}"))
                 .andExpect(jsonPath("$.data.mainSiteId").value(id));
         mockMvc.perform(as(alice, delete("/api/v1/members/me/sites/" + id)))

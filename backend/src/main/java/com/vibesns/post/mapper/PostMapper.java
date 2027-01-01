@@ -18,6 +18,18 @@ public interface PostMapper {
 
     List<PostImageRow> findImages(@Param("ids") List<Long> ids);
 
+    /** 글쓴이 번호를 읽으며 그 글을 잠근다 (없으면 null) */
+    Long lockAuthor(@Param("postId") Long postId);
+
+    List<String> findImageUrlsOfPost(@Param("postId") Long postId);
+
+    /** DM으로 공유한 메시지는 남기고 글 연결만 끊는다 */
+    void detachFromMessages(@Param("postId") Long postId);
+
+    void deletePost(@Param("postId") Long postId);
+
+    int countByMember(@Param("memberId") Long memberId);
+
     List<String> findImageUrlsOf(@Param("memberId") Long memberId);
 
     void deleteImagesOf(@Param("memberId") Long memberId);

@@ -1,5 +1,7 @@
 package com.vibesns.support;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -139,6 +141,26 @@ class RealDbBehaviorTest extends ApiTestSupport {
                 calls.add(status(a, put("/api/v1/follows/haneul")));
             }
             assertThat(together(calls)).as("round " + i).allMatch(s -> s / 100 == 2);
+        }
+    }
+
+    @Test
+    void 지우는_글을_동시에_누르거나_공유해도_서버_오류가_없다() throws Exception {
+        for (int i = 0; i < ROUNDS; i++) {
+            Member a = join("zz-e" + i + "x");
+            Member b = join("zz-f" + i + "x");
+            String postId = JsonPath.read(mockMvc.perform(multipart("/api/v1/posts").param("text", "곧 지울 글")
+                    .header("Authorization", "Bearer " + a.token())).andReturn().getResponse().getContentAsString(), "$.data.id");
+            List<Callable<Integer>> calls = List.of(
+                    status(a, delete("/api/v1/posts/" + postId)),
+                    status(b, put("/api/v1/posts/" + postId + "/like")),
+                    status(b, put("/api/v1/posts/" + postId + "/repost")),
+                    status(b, post("/api/v1/dm/" + a.id() + "/messages")
+                            .content("{\"kind\":\"post\",\"content\":\"" + postId + "\"}")));
+            List<Integer> result = together(calls);
+            assertThat(result.get(0)).as("round " + i).isEqualTo(200);
+            assertThat(result).as("round " + i).allMatch(s -> s == 200 || s == 404);
+            assertThat(call(a, get("/api/v1/posts/" + postId)).getStatus()).isEqualTo(404);
         }
     }
 

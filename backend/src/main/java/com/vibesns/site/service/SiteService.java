@@ -95,6 +95,7 @@ public class SiteService {
         String title = body.title() == null ? site.title() : body.title().strip();
         String description = body.description() == null ? site.description() : body.description().strip();
         String cover = body.coverImage() == null ? site.coverImage() : body.coverImage();
+        if (site.published() && title.isBlank()) throw invalid("title", "공개한 사이트는 제목을 비울 수 없어요.");
         if (title.length() > TITLE_MAX) throw invalid("title", "제목은 " + TITLE_MAX + "자까지예요.");
         if (description.length() > DESCRIPTION_MAX) throw invalid("description", "소개는 " + DESCRIPTION_MAX + "자까지예요.");
         if (cover != null && !LOCAL_IMAGE.matcher(cover).matches()) throw invalid("coverImage", "고를 수 있는 이미지만 쓸 수 있어요.");
