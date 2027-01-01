@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
  *   <li>형식: 파일 이름 · 확장자 · Content-Type이 아니라 <b>파일 앞부분(시그니처)</b>으로 JPG · PNG 판별</li>
  *   <li>크기: 전체를 펼치기 전에 가로 · 세로만 먼저 읽어 4096px 이하인지 (작은 파일이 거대한 그림으로 펼쳐지는 압축 폭탄 방지)</li>
  *   <li>열기: 실제로 그림으로 열리는지</li>
+ *   <li>바로 세우기: 휴대폰 사진의 회전 표시(EXIF)대로 픽셀을 돌린다</li>
  *   <li>다시 만들기: 픽셀만 새 파일로 인코딩한다 → EXIF(촬영 위치 · 기기 정보) 같은 부가 정보가 남지 않는다</li>
  * </ol>
  * 통과하지 못하면 INVALID_IMAGE(fieldErrors.image)를 던진다.
@@ -55,6 +56,7 @@ public final class ImageCleaner {
 
         BufferedImage image = decode(bytes);
         image = shrink(image, kind.maxEdge());
+        if (extension.equals("jpg")) image = ExifOrientation.apply(image, ExifOrientation.read(bytes));
         return new CleanImage(encode(image, extension), extension);
     }
 
