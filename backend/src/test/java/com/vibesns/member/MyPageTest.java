@@ -138,4 +138,14 @@ class MyPageTest extends ApiTestSupport {
         mockMvc.perform(get("/api/v1/members/nobody")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/v1/members/m-abc")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void 아이디와_비밀번호를_바꿀_때도_같은_규칙으로_막는다() throws Exception {
+        send(patch("/api/v1/members/me/handle"), "{\"handle\":\"bunny-2\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fieldErrors.handle").value("‘-숫자’로 끝나는 아이디는 쓸 수 없어요."));
+        send(patch("/api/v1/members/me/password"),
+                "{\"currentPassword\":\"secret123\",\"newPassword\":\"a1" + "가".repeat(24) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fieldErrors.newPassword").value("비밀번호가 너무 길어요. 한글 · 이모지를 줄여 주세요."));
+    }
 }

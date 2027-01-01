@@ -87,4 +87,22 @@ class SignupTest extends ApiTestSupport {
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM members WHERE handle = 'no-agree'", Integer.class);
         assertThat(count).isZero();
     }
+
+    @Test
+    void 숫자_꼬리가_붙은_아이디는_사이트_주소와_겹쳐서_막는다() throws Exception {
+        for (String handle : new String[] {"bunny-2", "my-shop-10"}) {
+            signup(json(handle, "이름", PASSWORD)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.fieldErrors.handle").value("‘-숫자’로 끝나는 아이디는 쓸 수 없어요."));
+        }
+        signup(json("bunny2", "이름", PASSWORD)).andExpect(status().isCreated());
+        signup(json("bunny-2b", "이름", PASSWORD)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void 비밀번호는_72바이트까지() throws Exception {
+        // 한글은 3바이트: 영문 · 숫자 3자 + 한글 23자 = 72바이트
+        signup(json("longpw", "이름", "a12" + "가".repeat(23))).andExpect(status().isCreated());
+        signup(json("toolong", "이름", "a1" + "가".repeat(24))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fieldErrors.password").value("비밀번호가 너무 길어요. 한글 · 이모지를 줄여 주세요."));
+    }
 }
