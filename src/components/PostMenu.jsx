@@ -21,7 +21,8 @@ const More = styled.button`
   flex-shrink: 0;
 `
 
-const Stop = styled.span`
+// span이면 카드 머리줄의 흐린 글자색이 시트 안까지 묻어 들어온다
+const Stop = styled.div`
   display: contents;
   white-space: normal;
 `

@@ -29,7 +29,7 @@ pnpm dev
 |---|---|
 | `pnpm lint` · `pnpm build` | 화면 코드 검사 · 빌드 |
 | `.\gradlew.bat test` (`backend`에서) | 서버 테스트 |
-| `pnpm test:e2e` | 실제 브라우저로 핵심 흐름 3개 확인. 처음 한 번은 `pnpm exec playwright install chromium`이 필요합니다 |
+| `pnpm test:e2e` | 실제 브라우저로 핵심 흐름 3개와 고친 버그 · 글 삭제 9개 확인. 처음 한 번은 `pnpm exec playwright install chromium`이 필요합니다 |
 
 `pnpm test:e2e`는 테스트용 서버와 메모리 DB를 따로 켰다가 끄므로, 켜 둔 개발 서버나 MySQL 데이터를 건드리지 않습니다. GitHub에 푸시하면 위 점검이 모두 자동으로 돌고, 서버 테스트는 H2와 MySQL 8.0에서 한 번씩 돕니다.
 
