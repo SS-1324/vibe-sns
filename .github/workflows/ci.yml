@@ -32,7 +32,7 @@ jobs:
       - run: pnpm build
 
   e2e:
-    name: 화면 테스트 (핵심 흐름 3개)
+    name: 화면 테스트
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

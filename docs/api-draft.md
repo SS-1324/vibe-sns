@@ -215,21 +215,39 @@
 | GET | `/sites?owner={id}` | 공개 | 그 사람의 사이트. 공개한 것만 (본인이면 작성 중인 것도) |
 | GET | `/members/me/sites` | 필요 | `{ sites: [...], mainSiteId }` (`mainSiteId`가 없으면 처음 만든 사이트가 대표) |
 | POST | `/members/me/sites` | 필요 | 본문 `{ templateId }` → 만든 사이트. 제목은 "이름의 템플릿 이름", 표지는 템플릿 이미지 |
-| PATCH | `/members/me/sites/{id}` | 필요 | 자동 저장. 본문 `{ title?, description?, coverImage? }` (빠진 칸은 그대로) |
-| POST | `/members/me/sites/{id}/publish` | 필요 | 공개. 제목이 비어 있으면 `INVALID_INPUT`(`fieldErrors.title`) |
+| PATCH | `/members/me/sites/{id}` | 필요 | 자동 저장. 본문 `{ title?, description?, coverImage?, blocks?, themeId? }` (빠진 칸은 그대로, `themeId: "default"`는 템플릿 기본색). 작성 중인 내용만 바뀐다 |
+| POST | `/members/me/sites/{id}/publish` | 필요 | 공개 · 변경 내용 공개: 작성 중인 내용을 방문자용으로 복사. 제목이 비었거나(`fieldErrors.title`) 링크가 `https`가 아니면(`fieldErrors.blocks`) `INVALID_INPUT` |
+| DELETE | `/members/me/sites/{id}/publish` | 필요 | 공개 취소. 작성 중인 내용은 남는다 |
+| POST | `/members/me/sites/{id}/images` | 필요 | multipart `image` 1장 (JPG · PNG, 5MB) → `{ url }`. 긴 변 1600px로 줄여 저장, 사이트마다 20장 |
+| GET | `/pages/{address}` | 공개 | 방문자가 보는 페이지. 주소는 `아이디` 또는 `아이디-번호`. 공개하지 않았으면 404 |
 | PUT | `/members/me/main-site` | 필요 | 본문 `{ siteId }` (`null`이면 처음 만든 사이트) → `/members/me/sites`와 같은 모양 |
 | DELETE | `/members/me/sites/{id}` | 필요 | 삭제 → `/members/me/sites`와 같은 모양. 대표 사이트였으면 대표가 풀린다 |
 
 **사이트 모양**
 ```json
 { "id": "s-4", "ownerId": "m-225", "templateId": "game", "title": "점프 토끼 게임장", "description": "",
-  "coverImage": "/mock/templates/game.svg", "subdomain": "rabbit-maker", "published": true,
+  "coverImage": "/mock/templates/game.svg", "subdomain": "rabbit-maker", "published": true, "changed": false,
+  "blocks": [{ "id": "b1", "type": "heading", "text": "소개" }], "themeId": null, "themeName": null, "design": null,
   "updatedAt": "2026-12-16T16:50:36.670069+09:00" }
 ```
+- `changed`: 공개한 뒤에 고친 내용이 있는지
+- `/pages/{address}` 응답: `{ site, owner: { handle, name }, posts: [{ id, text, photos, createdAt }] }`. `posts`는 "내 SNS 글" 블록이 있을 때만 최근 3개
+
+**블록** (모두 `id` · `type`이 있다. 목록에 없는 칸은 버린다)
+
+| type | 칸 |
+|---|---|
+| `heading` · `text` | `text` (60자 · 1000자) |
+| `image` | `src`, `caption` (80자) |
+| `gallery` | `images` (12장까지) |
+| `link` | `label` (30자), `url` (500자, 공개하려면 `https`) |
+| `posts` · `divider` | 없음 |
+
+사이트마다 블록 30개까지. HTML은 해석하지 않고 글자 그대로 보여 준다.
 - 예시 사이트 id는 이름표(`site-minji`), 새 사이트는 `s-번호`
-- **서버가 검사하는 것**: 무료는 사이트 1개 · 프리미엄 5개 (`SITE_LIMIT` 403), 무료 회원의 프리미엄 템플릿 (`PREMIUM_TEMPLATE` 403), 없는 템플릿 (`INVALID_INPUT`), 제목 40자(공개한 사이트는 비울 수 없음) · 소개 100자, 표지는 `/mock/…` 이미지 경로만
+- **서버가 검사하는 것**: 무료는 사이트 1개 · 프리미엄 5개 (`SITE_LIMIT` 403), 무료 회원의 프리미엄 템플릿 (`PREMIUM_TEMPLATE` 403), 없는 템플릿 (`INVALID_INPUT`), 제목 40자(공개한 사이트는 비울 수 없음) · 소개 100자, 사진은 `/mock/…` 경로와 그 사이트에 올린 사진 주소만
 - 남의 사이트를 고치거나 지우려 하면 404 (있는지도 알려 주지 않는다)
-- 탈퇴하면 사이트를 모두 지운다
+- 사이트를 지우거나 탈퇴하면 올린 사진 파일도 지운다
 - 회원 응답(`/members/{id}`, `/members/me`)에 요금제 `plan`(`free` · `premium`)이 함께 온다 (프로필의 프리미엄 표시)
 
 ## DM (T48)

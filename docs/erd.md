@@ -1,6 +1,6 @@
 # vibe-sns ERD
 
-> 2027-01-01 · DB `mysns` (MySQL 8.0) · Flyway V1~V11 기준 · 테이블 16개, 외래 키 26개
+> 2027-01-01 · DB `mysns` (MySQL 8.0) · Flyway V1~V12 기준 · 테이블 17개, 외래 키 29개
 > 테이블은 `backend/src/main/resources/db/migration`의 SQL로만 바꾼다. 구조를 바꾸면 이 문서도 같이 고친다.
 
 ```mermaid
@@ -31,6 +31,9 @@ erDiagram
   members ||--o{ payments : "가짜 결제"
   templates ||--o{ sites : "사용한 템플릿"
   members ||--o{ sites : "소유"
+  themes |o--o{ sites : "작성 중인 페이지 색"
+  themes |o--o{ sites : "공개된 페이지 색"
+  sites ||--o{ site_images : "올린 사진"
   members {
     bigint member_id PK
     varchar(20) handle UK "NULL 가능"
@@ -167,6 +170,19 @@ erDiagram
     varchar(40) example_key UK "NULL 가능"
     timestamp created_at
     timestamp updated_at
+    text blocks "NULL 가능"
+    varchar(40) theme_id FK "NULL 가능"
+    varchar(40) live_title "NULL 가능"
+    varchar(100) live_description "NULL 가능"
+    varchar(200) live_cover_image "NULL 가능"
+    text live_blocks "NULL 가능"
+    varchar(40) live_theme_id FK "NULL 가능"
+  }
+  site_images {
+    bigint image_id PK
+    bigint site_id FK
+    varchar(200) url UK
+    timestamp created_at
   }
 ```
 
@@ -187,7 +203,8 @@ Flyway가 적용 기록을 남기는 `flyway_schema_history`는 그림에서 뺐
 | `dm_messages` | DM 메시지 | 종류: text · photo · post(공유한 글) |
 | `themes` · `owned_themes` | 테마 · 받은 테마 | 디자인은 JSON 글자. 내보낼 때 서버가 검사한다 |
 | `payments` | 가짜 결제 기록 | 카드 정보는 받지도 저장하지도 않는다 |
-| `templates` · `sites` | 사이트 템플릿 · 회원 사이트 | 주소는 저장하지 않고 몇 번째 사이트인지(`slot`)만 둔다 |
+| `templates` · `sites` | 사이트 템플릿 · 회원 사이트 | 주소는 저장하지 않고 몇 번째 사이트인지(`slot`)만 둔다. `blocks`는 페이지 내용(JSON 글자). `live_*`는 "공개하기"를 누른 순간의 복사본이고 방문자에게는 이것만 보인다 |
+| `site_images` | 사이트에 올린 사진 | 주소만 저장한다. 쓰지 않는 사진은 파일과 함께 지운다 |
 
 `example_key`(members · posts · sites)는 예시 데이터의 이름표(`haneul`, `post-1`)다. 직접 가입하거나 쓴 데이터는 NULL이다.
 
