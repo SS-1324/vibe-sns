@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import styled from 'styled-components'
-import { editSite, publishSite, toSiteUrl } from '../api/sites.js'
+import { editSite, isTitleMissing, publishSite, syncSites, toSiteUrl } from '../api/sites.js'
+import { messageOf } from '../api/http.js'
 import { getTemplate } from '../api/templates.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
 import Icon from '../components/Icon.jsx'
 import SitePreview from '../components/SitePreview.jsx'
+import { LoadFailed } from '../components/TimelineExtras.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
 
@@ -221,6 +223,7 @@ function SiteEdit() {
   const site = useSiteStore((s) => s.mySites.find((x) => x.id === id && x.ownerId === me.id))
   const syncing = useSiteStore((s) => s.syncing)
   const saveError = useSiteStore((s) => s.saveError)
+  const loadFailed = useSiteStore((s) => s.loadFailed)
   const [publishError, setPublishError] = useState('')
   const [template, setTemplate] = useState(null)
   const [mode, setMode] = useState('mobile')
@@ -239,6 +242,14 @@ function SiteEdit() {
   }, [templateId])
 
   if (!site && syncing) return <BackBar title="사이트 편집" fallback="/sites" />
+  if (!site && loadFailed) {
+    return (
+      <>
+        <BackBar title="사이트 편집" fallback="/sites" />
+        <LoadFailed onRetry={syncSites} />
+      </>
+    )
+  }
   if (!site) {
     return (
       <>
@@ -260,7 +271,7 @@ function SiteEdit() {
       await publishSite(site.id)
       setPublishedOpen(true)
     } catch (err) {
-      setPublishError(err.fieldErrors?.title ?? err.message)
+      setPublishError(messageOf(err))
     }
   }
 
@@ -294,6 +305,9 @@ function SiteEdit() {
               placeholder="사이트 제목"
               onChange={change('title', LIMITS.title)}
             />
+            {isTitleMissing(site) && (
+              <ErrorText role="alert">공개한 사이트는 제목을 비울 수 없어요. 제목을 적으면 저장돼요.</ErrorText>
+            )}
           </Field>
           <Field>
             <FieldHead>
@@ -344,7 +358,7 @@ function SiteEdit() {
           <SitePreview site={site} kind={template?.kind ?? site.templateId} mode={mode} />
         </Section>
 
-        {(saveError || publishError) && <ErrorText role="alert">{publishError || `저장하지 못했어요: ${saveError}`}</ErrorText>}
+        {(saveError || publishError) && <ErrorText role="alert">{saveError ? `저장하지 못했어요: ${saveError}` : publishError}</ErrorText>}
         <Button type="button" onClick={publish} disabled={!site.title.trim()}>
           {site.published ? '변경 내용 공개하기' : '공개하기'}
         </Button>

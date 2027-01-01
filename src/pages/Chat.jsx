@@ -10,6 +10,7 @@ import {
   markChatRead,
   sendMessage,
 } from '../api/messages.js'
+import { messageOf } from '../api/http.js'
 import { getPost } from '../api/posts.js'
 import { getUser, getUsers } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
@@ -211,6 +212,7 @@ function Chat() {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
   const endRef = useRef(null)
   // 서버에서 확인을 마친 마지막 메시지. 내가 보낸 메시지로는 옮기지 않는다 (그 앞에 온 상대 메시지를 건너뛰지 않게)
   const fetchedUpTo = useRef(null)
@@ -265,13 +267,13 @@ function Chat() {
   }, [ready, partner, polls, userId, me.id])
 
   // 공유된 글 카드: 아직 모르는 글만 불러온다
-  const postIds = messages.filter((m) => m.kind === 'post').map((m) => m.content)
+  const postIds = messages.filter((m) => m.kind === 'post' && m.content).map((m) => m.content)
   const missing = postIds.filter((id) => !(id in posts)).join(',')
   useEffect(() => {
     if (!missing) return
     let ignore = false
     const ids = missing.split(',')
-    Promise.all(ids.map((id) => getPost(id))).then((found) => {
+    Promise.all(ids.map((id) => getPost(id).catch(() => false))).then((found) => {
       if (!ignore) setPosts((map) => ({ ...map, ...Object.fromEntries(ids.map((id, i) => [id, found[i]])) }))
     })
     return () => {
@@ -282,7 +284,7 @@ function Chat() {
   // 새 메시지가 생기면 맨 아래로. 마지막이 글 카드면 글이 펼쳐진 뒤에 한 번 더.
   // (개수가 아니라 마지막 메시지를 봐서 "이전 메시지 보기"를 눌렀을 때는 움직이지 않는다)
   const last = messages.at(-1)
-  const lastReady = last?.kind !== 'post' || last.content in posts
+  const lastReady = last?.kind !== 'post' || !last.content || last.content in posts
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
   }, [last?.id, lastReady])
@@ -307,7 +309,7 @@ function Chat() {
       setMessages((list) => appendNew(list, [message]))
       return true
     } catch (err) {
-      setError(err.fieldErrors ? Object.values(err.fieldErrors)[0] : err.message)
+      setError(messageOf(err))
       return false
     } finally {
       setSending(false)
@@ -324,9 +326,18 @@ function Chat() {
   const sendPhoto = () => deliver('photo', SAMPLE_PHOTOS[messages.length % SAMPLE_PHOTOS.length])
 
   const loadOlder = async () => {
-    const older = await getOlderMessages(userId, messages[0].id)
-    setMessages((list) => [...older.messages, ...list])
-    setHasMore(older.hasMore)
+    if (loadingOlder) return
+    setLoadingOlder(true)
+    setError('')
+    try {
+      const older = await getOlderMessages(userId, messages[0].id)
+      setMessages((list) => [...older.messages, ...list])
+      setHasMore(older.hasMore)
+    } catch (err) {
+      setError(messageOf(err))
+    } finally {
+      setLoadingOlder(false)
+    }
   }
 
   const authorOf = (post) => (post.authorId === me.id ? me : (post.author ?? result.users[post.authorId]))
@@ -362,8 +373,8 @@ function Chat() {
       <List aria-label="메시지">
         {hasMore && (
           <More>
-            <button type="button" onClick={loadOlder}>
-              이전 메시지 보기
+            <button type="button" onClick={loadOlder} disabled={loadingOlder}>
+              {loadingOlder ? '불러오는 중…' : '이전 메시지 보기'}
             </button>
           </More>
         )}
@@ -372,7 +383,7 @@ function Chat() {
           const mine = m.sender === me.id
           const day = dayOf(m)
           const showDay = day !== dayOf(messages[i - 1]) // 날짜가 바뀌는 곳에 구분선
-          const post = m.kind === 'post' ? posts[m.content] : null
+          const post = m.kind === 'post' && m.content ? posts[m.content] : null // null이면 지워진 글
           return [
             showDay && <Day key={`d-${m.id}`}>{day}</Day>,
             <Line key={m.id} $mine={mine}>

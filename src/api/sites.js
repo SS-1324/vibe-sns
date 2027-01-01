@@ -2,7 +2,7 @@ import sites from '../mocks/sites.json'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
 import { respond } from './client.js'
-import { request } from './http.js'
+import { messageOf, request } from './http.js'
 import { isServerMode } from './mode.js'
 
 // 웹사이트 (PRD F3 · F18).
@@ -39,10 +39,11 @@ export async function syncSites() {
   store().setSites({})
   if (mode !== 'server') return
   store().setSyncing(true)
+  store().setLoadFailed(false)
   try {
     store().setSites(fromServer(await request('/members/me/sites')))
   } catch {
-    // 서버에 닿지 못하면 빈 목록
+    store().setLoadFailed(true) // 빈 목록과 구분해 "다시 시도"를 보여 준다
   } finally {
     store().setSyncing(false)
   }
@@ -78,32 +79,53 @@ export async function createSite(template) {
 const SAVE_DELAY_MS = 600
 const pending = new Map() // 사이트 id → { changes, timer }
 
+// 공개한 사이트의 제목은 비울 수 없다. 화면에는 비운 그대로 보여 주고 저장만 하지 않는다 (다시 적으면 저장).
+export const isTitleMissing = (site) => Boolean(site?.published) && !site.title.trim()
+
 export function editSite(id, changes) {
-  if (!isServerMode()) return store().patchSite(id, changes, { demo: true })
+  const titleMissing = isTitleMissing({ ...store().mySites.find((s) => s.id === id), ...changes })
+  if (!isServerMode()) return store().patchSite(id, changes, { demo: !titleMissing })
   store().patchSite(id, changes)
   const entry = pending.get(id) ?? { changes: {} }
   clearTimeout(entry.timer)
   entry.changes = { ...entry.changes, ...changes }
+  if (titleMissing) delete entry.changes.title
   entry.timer = setTimeout(() => saveNow(id).catch(() => {}), SAVE_DELAY_MS)
   pending.set(id, entry)
 }
 
 // 기다리는 편집 내용을 바로 보낸다
-async function saveNow(id) {
+async function saveNow(id, { keepalive = false } = {}) {
   const entry = pending.get(id)
   if (!entry) return
   clearTimeout(entry.timer)
   pending.delete(id)
+  if (Object.keys(entry.changes).length === 0) return
   try {
-    const saved = await request(`/members/me/sites/${encodeURIComponent(id)}`, { method: 'PATCH', body: entry.changes })
+    const saved = await request(`/members/me/sites/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: entry.changes,
+      keepalive,
+    })
     store().setSaveError('')
     // 그 사이에 또 고쳤으면 화면 값을 덮어쓰지 않는다
     if (!pending.has(id)) store().patchSite(id, { updatedAt: saved.updatedAt })
   } catch (error) {
-    store().setSaveError(error.fieldErrors ? Object.values(error.fieldErrors)[0] : error.message)
+    store().setSaveError(messageOf(error))
+    // 저장하지 못한 내용은 버리지 않는다. 다음에 고치거나 공개하거나 화면을 떠날 때 함께 보낸다
+    const newer = pending.get(id)
+    if (newer) newer.changes = { ...entry.changes, ...newer.changes }
+    else pending.set(id, { changes: entry.changes })
     throw error
   }
 }
+
+// 기다리는 편집을 모두 바로 보낸다 (화면을 떠날 때 · 로그아웃할 때). 실패는 saveError로만 남긴다.
+export const flushSiteEdits = (options) =>
+  Promise.allSettled([...pending.keys()].map((id) => saveNow(id, options)))
+
+// 새로고침 · 탭 닫기: 0.6초를 기다리지 않고 보낸다 (keepalive: 화면이 사라져도 요청은 끝까지 간다)
+window.addEventListener('pagehide', () => flushSiteEdits({ keepalive: true }))
 
 // 공개하기: 기다리는 편집 내용을 먼저 저장한 뒤 공개한다
 export async function publishSite(id) {
@@ -131,7 +153,9 @@ export async function afterHandleChange(from, to) {
 // 로그인 · 로그아웃 · 계정이 바뀌면 다시 받는다 (받는 동안은 화면이 기다린다)
 useAuthStore.subscribe((state, prev) => {
   if (state.mode === prev.mode && state.user?.id === prev.user?.id) return
+  pending.forEach((entry) => clearTimeout(entry.timer))
   pending.clear()
+  store().setSaveError('')
   if (state.mode === 'server') store().setSyncing(true)
   syncSites()
 })

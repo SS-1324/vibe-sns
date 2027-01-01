@@ -19,6 +19,7 @@ export const useSiteStore = create(
       ...EMPTY,
       demo: EMPTY, // 데모 둘러보기의 사이트 (저장)
       syncing: false, // 서버에서 내 사이트를 받는 중
+      loadFailed: false, // 내 사이트를 서버에서 받지 못했는지
       saveError: '', // 자동 저장이 실패했을 때 안내
 
       // 목록 · 대표 사이트를 통째로 바꾼다. demo: true면 데모 저장 값도 같이
@@ -32,6 +33,7 @@ export const useSiteStore = create(
         set(demo ? { mySites, demo: { ...get().demo, mySites } } : { mySites })
       },
       setSyncing: (syncing) => set({ syncing }),
+      setLoadFailed: (loadFailed) => set({ loadFailed }),
       setSaveError: (saveError) => set({ saveError }),
     }),
     {

@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/useAuthStore.js'
 import Icon from './Icon.jsx'
 import LikeButton from './LikeButton.jsx'
 import PhotoGrid, { VideoThumb } from './PhotoGrid.jsx'
+import PostMenu from './PostMenu.jsx'
 import QuoteCard from './QuoteCard.jsx'
 import RepostButton from './RepostButton.jsx'
 import ShareButton from './ShareButton.jsx'
@@ -107,7 +108,8 @@ const Mine = styled.span`
   font-weight: 700;
 `
 
-function PostCard({ post, author, detail = false, isMine = false, repostedBy = null }) {
+// itemKey: 목록에서 이 칸의 이름 (뒤로 왔을 때 보던 자리를 찾는 데 쓴다), onDeleted: 내 글을 지운 뒤 할 일
+function PostCard({ post, author, detail = false, isMine = false, repostedBy = null, itemKey, onDeleted }) {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
   const meId = me?.id
@@ -128,7 +130,7 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
     : {}
 
   return (
-    <Article $clickable={clickable} {...handlers}>
+    <Article $clickable={clickable} data-item={itemKey} {...handlers}>
       {repostedBy && (
         <RepostLine>
           <Icon name="repost" size={16} />
@@ -154,6 +156,7 @@ function PostCard({ post, author, detail = false, isMine = false, repostedBy = n
             <TimeAgo iso={post.createdAt} />
           </span>
           {isMine && <Mine>내 글</Mine>}
+          {isMine && <PostMenu post={post} onDeleted={onDeleted} />}
         </Head>
         {post.text && <Text $detail={detail}>{post.text}</Text>}
         <PhotoGrid photos={post.photos} max={detail ? 16 : 4} />

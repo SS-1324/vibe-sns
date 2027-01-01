@@ -24,6 +24,16 @@ export function networkError(error) {
     : new ApiError('NETWORK_ERROR', '서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.')
 }
 
+// 오류를 한 줄 안내로: 칸 오류가 있으면 그것부터
+export const messageOf = (error) => Object.values(error.fieldErrors ?? {})[0] ?? error.message
+
+// 404면 null, 다른 오류는 그대로 던진다
+export const orNull = (promise) =>
+  promise.catch((error) => {
+    if (error.status === 404) return null
+    throw error
+  })
+
 const isTemporary = (error) => error?.code === 'NETWORK_ERROR' || error?.code === 'TIMEOUT'
 
 export async function parseResponse(response) {
@@ -56,10 +66,10 @@ function toUrl(path) {
   return `${API_BASE}${path}`
 }
 
-async function send(path, { method = 'GET', body, headers = {}, timeoutMs = TIMEOUT_MS } = {}) {
+async function send(path, { method = 'GET', body, headers = {}, timeoutMs = TIMEOUT_MS, keepalive = false, anonymous = false } = {}) {
   const requestHeaders = { Accept: 'application/json', ...headers }
   const { accessToken } = useAuthStore.getState()
-  if (accessToken) requestHeaders.Authorization = `Bearer ${accessToken}`
+  if (accessToken && !anonymous) requestHeaders.Authorization = `Bearer ${accessToken}`
 
   // 파일 업로드(FormData)는 브라우저가 Content-Type을 정하게 둔다
   let requestBody
@@ -76,6 +86,7 @@ async function send(path, { method = 'GET', body, headers = {}, timeoutMs = TIME
       method,
       headers: requestHeaders,
       body: requestBody,
+      keepalive,
       credentials: 'same-origin', // refresh token 쿠키는 같은 출처에만
       signal: AbortSignal.timeout(timeoutMs),
     })
@@ -114,6 +125,28 @@ export function refreshAccessToken() {
 }
 
 // 잠금은 https · localhost에서만 쓸 수 있다. 없으면 그냥 보낸다.
+// ── 로그아웃 ──
+// 서버에 닿지 못하면 쿠키가 남아, 다시 열었을 때 로그인이 되살아난다. 그래서 "로그아웃하는 중"을 적어 두고,
+// 서버가 받아 줄 때까지 이 브라우저에서는 로그인을 복원하지 않는다. (적는 것은 표시뿐, 토큰은 저장하지 않는다)
+const LOGOUT_PENDING = 'vibe-sns:logout-pending'
+const isLogoutPending = () => localStorage.getItem(LOGOUT_PENDING) !== null
+
+export async function requestLogout() {
+  localStorage.setItem(LOGOUT_PENDING, '1')
+  await oneTabAtATime(finishLogout)
+}
+
+// 밀린 로그아웃이 있으면 서버에 알린다. 실패하면 표시를 남겨 다음에 다시 한다.
+async function finishLogout() {
+  if (!isLogoutPending()) return
+  // 쿠키만 보고 지우는 요청이라 토큰을 붙이지 않는다 (만료된 토큰 때문에 거절되지 않게)
+  await send('/auth/logout', { method: 'POST', anonymous: true })
+  localStorage.removeItem(LOGOUT_PENDING)
+}
+
+// 새로 로그인하기 전에: 새 로그인까지 막히지 않게, 서버에 닿지 못했으면 오류를 던진다
+export const settleLogout = () => oneTabAtATime(finishLogout)
+
 const oneTabAtATime = (task) => (navigator.locks ? navigator.locks.request('vibe-sns:refresh', task) : task())
 
 async function requestRefresh() {
@@ -121,6 +154,13 @@ async function requestRefresh() {
   // 기다리는 사이 사용자가 새로 로그인 · 로그아웃했다면 늦게 온 결과로 그 상태를 덮어쓰지 않는다
   const tokenAtStart = store().accessToken
   const isStale = () => store().accessToken !== tokenAtStart
+
+  // 밀린 로그아웃이 있으면 재발급하지 않고 그것부터 끝낸다 (다른 탭도 함께 로그아웃된다)
+  if (isLogoutPending()) {
+    if (store().mode === 'server') store().clear()
+    await finishLogout().catch(() => {})
+    return null
+  }
 
   try {
     // 재발급 실패가 다시 재발급을 부르지 않도록 request()가 아니라 send()를 쓴다

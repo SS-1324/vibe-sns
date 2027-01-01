@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPopularThemes, searchAll } from '../api/search.js'
 import { getUsers, handleOf, toProfilePath } from '../api/users.js'
@@ -9,6 +9,7 @@ import Icon from '../components/Icon.jsx'
 import Price from '../components/Price.jsx'
 import ThemeCard from '../components/ThemeCard.jsx'
 import ThemePreview from '../components/ThemePreview.jsx'
+import { LoadFailed } from '../components/TimelineExtras.jsx'
 import TimeAgo from '../components/TimeAgo.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
@@ -214,11 +215,21 @@ const Empty = styled.p`
 
 function Search() {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const q = params.get('q') ?? ''
+  // 입력칸의 글자는 여기에 따로 둔다. 주소는 한 박자 늦게 바뀌어서, 주소 값을 그대로 쓰면 조합 중인 한글이 깨진다.
+  const [text, setText] = useState(q)
+  // 내가 친 것이 아니라 메뉴 · 뒤로 가기로 주소가 바뀌었을 때만 주소의 검색어를 입력칸에 옮긴다
+  const [seenKey, setSeenKey] = useState(location.key)
+  if (location.key !== seenKey) {
+    setSeenKey(location.key)
+    if (!location.state?.typed) setText(q)
+  }
   const tab = params.get('tab') ?? 'users'
   const me = useAuthStore((s) => s.user)
   const { recent, addRecent, removeRecent, clearRecent } = useSearchStore()
   const [result, setResult] = useState({ key: null, data: null })
+  const [attempt, setAttempt] = useState(0) // "다시 시도"를 누른 횟수
   const [extra, setExtra] = useState({ popular: [], users: {} })
 
   // 입력 전 추천 · 작성자 이름 (한 번만)
@@ -231,15 +242,24 @@ function Search() {
   // 검색어가 바뀔 때마다 검색 (늦게 도착한 옛 결과는 버린다)
   useEffect(() => {
     let ignore = false
-    searchAll(q).then((data) => {
-      if (!ignore) setResult({ key: q, data })
-    })
+    searchAll(q)
+      .then((data) => {
+        if (!ignore) setResult({ key: q, data })
+      })
+      .catch(() => {
+        if (!ignore) setResult({ key: q, data: null, failed: true })
+      })
     return () => {
       ignore = true
     }
-  }, [q])
+  }, [q, attempt])
 
-  const update = (next) => setParams({ ...Object.fromEntries(params), ...next }, { replace: true })
+  const update = (next) =>
+    setParams({ ...Object.fromEntries(params), q: text, ...next }, { replace: true, state: { typed: true } })
+  const changeText = (value) => {
+    setText(value)
+    update({ q: value })
+  }
   const submit = (e) => {
     e.preventDefault()
     addRecent(q)
@@ -262,12 +282,12 @@ function Search() {
             type="search"
             aria-label="검색어"
             placeholder="사람, 글, 테마 검색"
-            value={q}
+            value={text}
             enterKeyHint="search"
-            onChange={(e) => update({ q: e.target.value })}
+            onChange={(e) => changeText(e.target.value)}
           />
-          {q && (
-            <Clear type="button" aria-label="검색어 지우기" onClick={() => update({ q: '' })}>
+          {text && (
+            <Clear type="button" aria-label="검색어 지우기" onClick={() => changeText('')}>
               <Icon name="close" size={18} />
             </Clear>
           )}
@@ -291,7 +311,7 @@ function Search() {
               <Chips>
                 {recent.map((word) => (
                   <Chip key={word}>
-                    <button type="button" onClick={() => update({ q: word })}>
+                    <button type="button" onClick={() => changeText(word)}>
                       {word}
                     </button>
                     <button type="button" aria-label={`최근 검색어 ${word} 지우기`} onClick={() => removeRecent(word)}>
@@ -330,6 +350,7 @@ function Search() {
             ))}
           </Tabs>
 
+          {result.key === q && result.failed && <LoadFailed onRetry={() => setAttempt(attempt + 1)} />}
           {lists && lists[tab].length === 0 && <Empty>‘{q.trim()}’에 맞는 결과가 없어요.</Empty>}
 
           {lists &&

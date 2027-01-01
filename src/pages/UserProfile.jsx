@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import styled from 'styled-components'
 import { getSitesByOwner, pickMainSite, toSiteUrl } from '../api/sites.js'
 import { getTemplates } from '../api/templates.js'
-import { getUser } from '../api/users.js'
+import { loadUser } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
@@ -12,7 +12,7 @@ import FollowButton from '../components/FollowButton.jsx'
 import Icon from '../components/Icon.jsx'
 import ProfileHeader from '../components/ProfileHeader.jsx'
 import SitePreview from '../components/SitePreview.jsx'
-import { MoreButton, ServerNotice } from '../components/TimelineExtras.jsx'
+import { LoadFailed, MoreButton, ServerNotice } from '../components/TimelineExtras.jsx'
 import { useFollows } from '../hooks/useFollows.js'
 import { useTimeline } from '../hooks/useTimeline.js'
 import { useAuthStore } from '../store/useAuthStore.js'
@@ -80,17 +80,23 @@ const Close = styled.button`
   font-weight: 700;
 `
 
+// 사람이 바뀌면 화면을 새로 만든다 (앞 사람의 글 · 보던 위치가 섞이지 않게)
 function UserProfile() {
   const { id } = useParams()
+  return <UserProfileOf key={id} id={id} />
+}
+
+function UserProfileOf({ id }) {
   const me = useAuthStore((s) => s.user)
   const [siteOpen, setSiteOpen] = useState(false)
   const follows = useFollows()
   const [result, setResult] = useState({ key: null })
+  const [attempt, setAttempt] = useState(0) // "다시 시도"를 누른 횟수
   const timeline = useTimeline({ author: id })
 
   useEffect(() => {
     let ignore = false
-    Promise.all([getUser(id), getSitesByOwner(id), getTemplates()])
+    Promise.all([loadUser(id), getSitesByOwner(id), getTemplates()])
       .then(([user, sites, templates]) => {
         if (ignore) return
         setResult({
@@ -101,13 +107,12 @@ function UserProfile() {
         })
       })
       .catch(() => {
-        // 서버에 닿지 않으면 "찾을 수 없어요"로 끝낸다 (계속 불러오는 중으로 남지 않게)
-        if (!ignore) setResult({ key: id, user: null, sites: [], kinds: {} })
+        if (!ignore) setResult({ key: id, user: null, sites: [], kinds: {}, failed: true })
       })
     return () => {
       ignore = true
     }
-  }, [id])
+  }, [id, attempt])
 
   // 내 아이디로 들어오면 내 프로필로
   if (id === me.id) return <Navigate to="/profile" replace />
@@ -120,10 +125,14 @@ function UserProfile() {
     return (
       <>
         <BackBar title="프로필" fallback="/" />
-        <Notice>
-          사용자를 찾을 수 없어요.
-          <Link to="/">홈으로</Link>
-        </Notice>
+        {result.failed ? (
+          <LoadFailed onRetry={() => setAttempt(attempt + 1)} />
+        ) : (
+          <Notice>
+            사용자를 찾을 수 없어요.
+            <Link to="/">홈으로</Link>
+          </Notice>
+        )}
       </>
     )
   }
@@ -154,7 +163,7 @@ function UserProfile() {
         stats={[
           ['팔로잉', follows.followingOf(user.id).length, `/users/${user.id}/follows?tab=following`],
           ['팔로워', follows.followersOf(user.id).length, `/users/${user.id}/follows?tab=followers`],
-          ['글', timeline.posts.length],
+          ['글', timeline.postCount],
           ['웹사이트', result.sites.filter((s) => s.published).length],
         ]}
       />
@@ -166,6 +175,7 @@ function UserProfile() {
       {items.map(({ key, post, repostedBy }) => (
         <PostCard
           key={key}
+          itemKey={key}
           post={post}
           author={authorOf(post.authorId)}
           isMine={post.authorId === me.id}

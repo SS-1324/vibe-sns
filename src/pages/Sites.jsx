@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPlans } from '../api/plans.js'
-import { pickMainSite, setMainSite, toSiteUrl } from '../api/sites.js'
+import { pickMainSite, setMainSite, syncSites, toSiteUrl } from '../api/sites.js'
 import { getTemplates } from '../api/templates.js'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
 import ExampleTag from '../components/ExampleTag.jsx'
 import Icon from '../components/Icon.jsx'
+import { LoadFailed } from '../components/TimelineExtras.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { usePlanStore } from '../store/usePlanStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
@@ -252,6 +253,7 @@ function Sites() {
   const plan = usePlanStore((s) => s.plan)
   const allSites = useSiteStore((s) => s.mySites)
   const mainSiteId = useSiteStore((s) => s.mainSiteId)
+  const loadFailed = useSiteStore((s) => s.loadFailed)
   const [data, setData] = useState(null)
   const [upsellOpen, setUpsellOpen] = useState(false)
 
@@ -310,7 +312,9 @@ function Sites() {
 
       <section>
         <SectionTitle>내 사이트</SectionTitle>
-        {sites.length === 0 ? (
+        {loadFailed ? (
+          <LoadFailed onRetry={syncSites} />
+        ) : sites.length === 0 ? (
           <Empty>
             <strong>아직 만든 사이트가 없어요.</strong>
             갤러리·블로그 템플릿은 무료예요. 첫 사이트를 만들어 보세요.

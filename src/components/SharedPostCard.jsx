@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import UserAvatar from './UserAvatar.jsx'
 
 // DM 안에 들어가는 공유된 글 카드. 누르면 원래 글로 간다.
-// post가 없으면(지워진 글 등) 안내만 보여 준다.
+// post가 null이면 지워진 글, false면 불러오지 못한 글, undefined면 아직 불러오는 중.
 const Card = styled(Link)`
   display: flex;
   flex-direction: column;
@@ -57,7 +57,9 @@ const Missing = styled.span`
 `
 
 function SharedPostCard({ post, author }) {
-  if (!post) return <Missing>볼 수 없는 글이에요.</Missing>
+  if (post === undefined) return <Missing>불러오는 중…</Missing>
+  if (post === false) return <Missing>글을 불러오지 못했어요.</Missing>
+  if (!post) return <Missing>삭제된 글이에요.</Missing>
   const thumb = post.photos?.[0] ?? post.video?.thumbnail
   return (
     <Card to={`/posts/${post.id}`} aria-label={`${author?.name ?? post.authorId}님의 글 보기`}>

@@ -4,6 +4,7 @@ import styled from 'styled-components'
 import { getPost } from '../api/posts.js'
 import { getUser, handleOf } from '../api/users.js'
 import { useAuthStore } from '../store/useAuthStore.js'
+import { useRemovedPosts } from '../store/useRemovedPosts.js'
 import TimeAgo from './TimeAgo.jsx'
 import UserAvatar from './UserAvatar.jsx'
 
@@ -68,14 +69,19 @@ const Missing = styled(Box)`
 function QuoteCard({ postId, linked = false }) {
   const navigate = useNavigate()
   const me = useAuthStore((s) => s.user)
+  const removed = useRemovedPosts((s) => s.ids.includes(postId))
   const [result, setResult] = useState({ key: null, post: null, author: null })
 
   useEffect(() => {
     let ignore = false
-    getPost(postId).then(async (post) => {
-      const author = post ? await getUser(post.authorId) : null
-      if (!ignore) setResult({ key: postId, post, author })
-    })
+    getPost(postId)
+      .then(async (post) => {
+        const author = post ? await getUser(post.authorId) : null
+        if (!ignore) setResult({ key: postId, post, author })
+      })
+      .catch(() => {
+        if (!ignore) setResult({ key: postId, post: null, author: null, failed: true })
+      })
     return () => {
       ignore = true
     }
@@ -83,7 +89,8 @@ function QuoteCard({ postId, linked = false }) {
 
   if (result.key !== postId) return <Missing>불러오는 중…</Missing>
   const { post, author } = result
-  if (!post) return <Missing>찾을 수 없는 글이에요.</Missing>
+  if (result.failed) return <Missing>인용한 글을 불러오지 못했어요.</Missing>
+  if (!post || removed) return <Missing>삭제된 글이에요.</Missing>
 
   const open = (e) => {
     e.stopPropagation() // 바깥 카드(내 글 상세)로 번지지 않게

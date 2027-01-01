@@ -182,7 +182,7 @@ function Profile() {
         stats={[
           ['팔로잉', follows.followingOf(me.id).length, `/users/${me.id}/follows?tab=following`],
           ['팔로워', follows.followersOf(me.id).length, `/users/${me.id}/follows?tab=followers`],
-          ['글', timeline.posts.length],
+          ['글', timeline.postCount],
           ['웹사이트', sites.length],
         ]}
       />
@@ -198,6 +198,7 @@ function Profile() {
       {items.map(({ key, post, repostedBy }) => (
         <PostCard
           key={key}
+          itemKey={key}
           post={post}
           author={authorOf(post.authorId)}
           isMine={post.authorId === me.id}

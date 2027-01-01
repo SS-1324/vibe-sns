@@ -182,6 +182,7 @@ function Home() {
       {items.map(({ key, post, repostedBy }) => (
         <PostCard
           key={key}
+          itemKey={key}
           post={post}
           author={users[post.authorId]}
           isMine={post.authorId === me.id}

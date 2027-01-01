@@ -8,6 +8,15 @@ export const usePostStore = create(
       myPosts: [],
       // 내가 리포스트한 글: [{ postId, createdAt }]
       myReposts: [],
+      // 데모에서 지운 글 id (예시 글은 mock 파일에 있어서 가리기만 한다)
+      removedIds: [],
+
+      removePost: (id) =>
+        set({
+          myPosts: get().myPosts.filter((p) => p.id !== id),
+          myReposts: get().myReposts.filter((r) => r.postId !== id),
+          removedIds: [...get().removedIds, id],
+        }),
 
       // draft: { authorId, text, photos, video, quoteOf? } — quoteOf가 있으면 인용한 글
       addPost: (draft) => {

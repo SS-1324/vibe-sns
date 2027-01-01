@@ -1,5 +1,6 @@
 import { useAuthStore } from '../store/useAuthStore.js'
-import { refreshAccessToken, request } from './http.js'
+import { refreshAccessToken, request, requestLogout, settleLogout } from './http.js'
+import { flushSiteEdits } from './sites.js'
 import { forgetMembers } from './users.js'
 
 // 회원가입 · 로그인 · 로그아웃 (서버). 실패하면 ApiError(code, message, fieldErrors)를 던진다.
@@ -17,20 +18,19 @@ export const checkHandleAvailable = (handle) =>
 
 // 로그인: access token은 메모리(저장소 상태)에만, refresh token은 서버가 HttpOnly 쿠키로 준다
 export async function signIn(handle, password) {
+  await settleLogout()
   const data = await request('/auth/login', { method: 'POST', body: { handle, password } })
   useAuthStore.getState().setSession(data)
   return data.member
 }
 
-// 로그아웃: 서버 로그인이면 서버에서 refresh token을 지운다. 서버가 꺼져 있어도 화면에서는 로그아웃한다.
+// 로그아웃: 서버 로그인이면 서버에서 refresh token을 지운다. 서버에 닿지 못해도 이 브라우저에서는 로그아웃한다.
 export async function signOut() {
   const { mode, clear } = useAuthStore.getState()
   if (mode === 'server') {
-    try {
-      await request('/auth/logout', { method: 'POST' })
-    } catch {
-      // 서버에 닿지 못해도 이 브라우저의 로그인은 끝낸다 (쿠키는 만료되면 사라진다)
-    }
+    await flushSiteEdits() // 아직 저장하지 않은 사이트 편집
+    // 서버에 닿지 못하면 표시를 남겨 두었다가, 다음에 열 때 마저 끝낸다
+    await requestLogout().catch(() => {})
   }
   clear()
   forgetMembers()
