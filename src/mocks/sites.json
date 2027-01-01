@@ -7,7 +7,42 @@
     "templateId": "gallery",
     "subdomain": "minji",
     "coverImage": "/mock/photos/p4.svg",
-    "published": true
+    "published": true,
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "heading",
+        "text": "토끼 그림"
+      },
+      {
+        "id": "b2",
+        "type": "gallery",
+        "images": [
+          "/mock/photos/p4.svg",
+          "/mock/photos/p1.svg",
+          "/mock/photos/p3.svg",
+          "/mock/photos/p7.svg"
+        ]
+      },
+      {
+        "id": "b3",
+        "type": "text",
+        "text": "토끼를 그리고, 그 그림으로 테마를 만들어요."
+      },
+      {
+        "id": "b4",
+        "type": "divider"
+      },
+      {
+        "id": "b5",
+        "type": "heading",
+        "text": "최근 소식"
+      },
+      {
+        "id": "b6",
+        "type": "posts"
+      }
+    ]
   },
   {
     "id": "site-jiho",
@@ -17,7 +52,25 @@
     "templateId": "game",
     "subdomain": "jiho",
     "coverImage": "/mock/photos/p12.svg",
-    "published": true
+    "published": true,
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "heading",
+        "text": "점프 고양이"
+      },
+      {
+        "id": "b2",
+        "type": "image",
+        "src": "/mock/photos/p12.svg",
+        "caption": "장애물을 뛰어넘는 고양이"
+      },
+      {
+        "id": "b3",
+        "type": "text",
+        "text": "AI랑 같이 만든 점프 게임이에요."
+      }
+    ]
   },
   {
     "id": "site-pixelbear",
@@ -27,6 +80,25 @@
     "templateId": "gallery",
     "subdomain": "pixelbear",
     "coverImage": "/mock/photos/p1.svg",
-    "published": true
+    "published": true,
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "heading",
+        "text": "픽셀 아트"
+      },
+      {
+        "id": "b2",
+        "type": "gallery",
+        "images": [
+          "/mock/photos/p1.svg",
+          "/mock/photos/p2.svg",
+          "/mock/photos/p5.svg",
+          "/mock/photos/p6.svg",
+          "/mock/photos/p9.svg",
+          "/mock/photos/p10.svg"
+        ]
+      }
+    ]
   }
 ]

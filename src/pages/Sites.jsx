@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { getPlans } from '../api/plans.js'
-import { pickMainSite, setMainSite, syncSites, toSiteUrl } from '../api/sites.js'
+import { canOpenPage, pagePath, pickMainSite, setMainSite, syncSites, toSiteUrl } from '../api/sites.js'
 import { getTemplates } from '../api/templates.js'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
@@ -156,14 +156,18 @@ const SiteMeta = styled.div`
   margin-top: 4px;
   color: ${({ theme }) => theme.colors.subText};
   font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  flex-wrap: wrap;
 
   a {
-    margin-left: auto;
     padding: 4px 12px;
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.layout.radius.full};
     color: ${({ theme }) => theme.colors.text};
     font-weight: 700;
+  }
+
+  a:first-of-type {
+    margin-left: auto;
   }
 `
 
@@ -329,7 +333,13 @@ function Sites() {
                   <Url>{toSiteUrl(site.subdomain)}</Url>
                   <SiteMeta>
                     <Status $on={site.published}>{site.published ? '공개됨' : '작성 중'}</Status>
+                    {site.changed && <span>고친 내용 있음</span>}
                     <span>{data?.templateNames[site.templateId]}</span>
+                    {canOpenPage(site) && (
+                      <a href={pagePath(site.subdomain)} target="_blank" rel="noreferrer" aria-label={`${site.title} 열기`}>
+                        열기
+                      </a>
+                    )}
                     <Link to={`/sites/${site.id}/edit`} aria-label={`${site.title || '사이트'} 편집`}>
                       편집
                     </Link>

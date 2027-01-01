@@ -293,7 +293,7 @@ function Welcome() {
         <i />
         <i />
         <i />
-        <b>haneul.vibe-sns.app</b>
+        <b>vibe-sns/w/haneul</b>
       </Address>
       <Gallery>
         <h3>하늘의 그림방</h3>

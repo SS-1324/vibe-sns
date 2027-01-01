@@ -1,18 +1,22 @@
 import sites from '../mocks/sites.json'
+import starters from '../mocks/siteStarters.json'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
 import { respond } from './client.js'
 import { messageOf, request } from './http.js'
 import { isServerMode } from './mode.js'
 
-// 웹사이트 (PRD F3 · F18).
+export { pagePath, toSiteUrl } from './pages.js'
+
+// 웹사이트 (PRD F3 · F18 · F21).
 // - 서버 로그인: 서버에 저장. 무료 한도 · 프리미엄 템플릿은 서버가 검사하고, 주소는 서버가 지금 아이디로 만든다.
 // - 데모 둘러보기: 이 브라우저에만 저장.
 // 화면은 아래 함수만 부르고, 내 사이트는 useSiteStore에서 읽는다.
+// 내 사이트에 담긴 것은 "작성 중인 내용"이다. 방문자에게는 공개하기를 누른 순간의 내용이 보인다 (changed: 그 뒤에 고쳤는지).
 
-// 무료 서브도메인 주소 규칙 (PRD: 아이디.vibe-sns.app)
-export const SITE_DOMAIN = 'vibe-sns.app'
-export const toSiteUrl = (subdomain) => `${subdomain}.${SITE_DOMAIN}`
+// 공개 주소를 실제로 열 수 있는지 · 내 사진을 올릴 수 있는지 (데모는 이 브라우저에만 있어서 둘 다 안 된다)
+export const canOpenPage = (site) => isServerMode() && site.published
+export const canUploadSitePhotos = () => isServerMode()
 
 // 메인 웹(프로필 헤더에 올라갈 사이트): 대표로 지정한 사이트, 없으면 처음 만든 사이트
 export const pickMainSite = (list, mainSiteId) => list.find((s) => s.id === mainSiteId) ?? list[0] ?? null
@@ -67,8 +71,13 @@ export async function createSite(template) {
     title: `${me.name}의 ${template.name}`,
     description: '',
     coverImage: template.thumbnail,
+    blocks: starters[template.id] ?? [],
+    themeId: null,
+    themeName: null,
+    design: null,
     subdomain: count === 0 ? handle : `${handle}-${count + 1}`,
     published: false,
+    changed: false,
   }
   store().setSites({ ...store(), mySites: [...store().mySites, site] }, { demo: true })
   return site
@@ -82,16 +91,40 @@ const pending = new Map() // 사이트 id → { changes, timer }
 // 공개한 사이트의 제목은 비울 수 없다. 화면에는 비운 그대로 보여 주고 저장만 하지 않는다 (다시 적으면 저장).
 export const isTitleMissing = (site) => Boolean(site?.published) && !site.title.trim()
 
-export function editSite(id, changes) {
-  const titleMissing = isTitleMissing({ ...store().mySites.find((s) => s.id === id), ...changes })
-  if (!isServerMode()) return store().patchSite(id, changes, { demo: !titleMissing })
-  store().patchSite(id, changes)
+// local: 서버에 보내지 않고 화면에만 먼저 반영할 칸
+export function editSite(id, changes, local = {}) {
+  const site = store().mySites.find((s) => s.id === id)
+  const titleMissing = isTitleMissing({ ...site, ...changes })
+  const shown = { ...changes, ...local, changed: Boolean(site?.published) }
+  if (!isServerMode()) return store().patchSite(id, shown, { demo: !titleMissing })
+  store().patchSite(id, shown)
   const entry = pending.get(id) ?? { changes: {} }
   clearTimeout(entry.timer)
   entry.changes = { ...entry.changes, ...changes }
   if (titleMissing) delete entry.changes.title
   entry.timer = setTimeout(() => saveNow(id).catch(() => {}), SAVE_DELAY_MS)
   pending.set(id, entry)
+}
+
+// 블록 고치기. update: 지금 블록 목록을 받아 새 목록을 돌려주는 함수
+export const editBlocks = (id, update) =>
+  editSite(id, { blocks: update(store().mySites.find((s) => s.id === id)?.blocks ?? []) })
+
+// 페이지에 입힐 테마. theme: { id, name, design } 또는 null(템플릿 기본색)
+export const setSiteTheme = (id, theme) =>
+  editSite(
+    id,
+    { themeId: theme?.id ?? 'default' },
+    { themeId: theme?.id ?? null, themeName: theme?.name ?? null, design: theme?.design ?? null },
+  )
+
+// 사진 한 장 올리기 → 주소. 쓰고 있는 사진을 서버가 알도록, 기다리는 편집 내용을 먼저 저장한다
+export async function uploadSitePhoto(id, file) {
+  await saveNow(id)
+  const body = new FormData()
+  body.append('image', file)
+  const { url } = await request(`/members/me/sites/${encodeURIComponent(id)}/images`, { method: 'POST', body, timeoutMs: 60000 })
+  return url
 }
 
 // 기다리는 편집 내용을 바로 보낸다
@@ -109,7 +142,7 @@ async function saveNow(id, { keepalive = false } = {}) {
     })
     store().setSaveError('')
     // 그 사이에 또 고쳤으면 화면 값을 덮어쓰지 않는다
-    if (!pending.has(id)) store().patchSite(id, { updatedAt: saved.updatedAt })
+    if (!pending.has(id)) store().patchSite(id, { updatedAt: saved.updatedAt, changed: saved.changed })
   } catch (error) {
     store().setSaveError(messageOf(error))
     // 저장하지 못한 내용은 버리지 않는다. 다음에 고치거나 공개하거나 화면을 떠날 때 함께 보낸다
@@ -127,12 +160,37 @@ export const flushSiteEdits = (options) =>
 // 새로고침 · 탭 닫기: 0.6초를 기다리지 않고 보낸다 (keepalive: 화면이 사라져도 요청은 끝까지 간다)
 window.addEventListener('pagehide', () => flushSiteEdits({ keepalive: true }))
 
-// 공개하기: 기다리는 편집 내용을 먼저 저장한 뒤 공개한다
+// 공개하기 · 변경 내용 공개: 기다리는 편집 내용을 먼저 저장한 뒤 공개한다
 export async function publishSite(id) {
-  if (!isServerMode()) return store().patchSite(id, { published: true }, { demo: true })
+  if (!isServerMode()) return store().patchSite(id, { published: true, changed: false }, { demo: true })
   await saveNow(id)
-  const site = await request(`/members/me/sites/${encodeURIComponent(id)}/publish`, { method: 'POST' })
-  store().patchSite(id, site)
+  applyServer(id, await request(`/members/me/sites/${encodeURIComponent(id)}/publish`, { method: 'POST' }))
+}
+
+// 공개 취소: 작성 중인 내용은 남고, 주소만 닫힌다
+export async function unpublishSite(id) {
+  if (!isServerMode()) return store().patchSite(id, { published: false, changed: false }, { demo: true })
+  await saveNow(id)
+  applyServer(id, await request(`/members/me/sites/${encodeURIComponent(id)}/publish`, { method: 'DELETE' }))
+}
+
+// 기다리는 사이 또 고쳤으면, 고친 내용은 두고 공개 상태만 맞춘다
+const applyServer = (id, site) =>
+  store().patchSite(id, pending.has(id) ? { published: site.published, changed: site.published } : site)
+
+// 사이트 지우기 (되돌릴 수 없음)
+export async function deleteSite(id) {
+  if (!isServerMode()) {
+    const { mySites, mainSiteId } = store()
+    return store().setSites(
+      { mySites: mySites.filter((s) => s.id !== id), mainSiteId: mainSiteId === id ? null : mainSiteId },
+      { demo: true },
+    )
+  }
+  const left = await request(`/members/me/sites/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  clearTimeout(pending.get(id)?.timer)
+  pending.delete(id)
+  store().setSites(fromServer(left))
 }
 
 // 대표 사이트 정하기

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import styled from 'styled-components'
-import { getSitesByOwner, pickMainSite, toSiteUrl } from '../api/sites.js'
-import { getTemplates } from '../api/templates.js'
+import { canOpenPage, getSitesByOwner, pagePath, pickMainSite, toSiteUrl } from '../api/sites.js'
 import { loadUser } from '../api/users.js'
 import BackBar from '../components/BackBar.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
+import Button from '../components/Button.jsx'
 import PlanBadge from '../components/PlanBadge.jsx'
 import PostCard from '../components/PostCard.jsx'
 import FollowButton from '../components/FollowButton.jsx'
@@ -96,18 +96,17 @@ function UserProfileOf({ id }) {
 
   useEffect(() => {
     let ignore = false
-    Promise.all([loadUser(id), getSitesByOwner(id), getTemplates()])
-      .then(([user, sites, templates]) => {
+    Promise.all([loadUser(id), getSitesByOwner(id)])
+      .then(([user, sites]) => {
         if (ignore) return
         setResult({
           key: id,
           user,
           sites,
-          kinds: Object.fromEntries(templates.map((t) => [t.id, t.kind])),
         })
       })
       .catch(() => {
-        if (!ignore) setResult({ key: id, user: null, sites: [], kinds: {}, failed: true })
+        if (!ignore) setResult({ key: id, user: null, sites: [], failed: true })
       })
     return () => {
       ignore = true
@@ -189,7 +188,12 @@ function UserProfileOf({ id }) {
         <BottomSheet label={`${user.name}님의 메인 웹`} onClose={() => setSiteOpen(false)}>
           <h2>{mainSite.title}</h2>
           <Address>{toSiteUrl(mainSite.subdomain)}</Address>
-          <SitePreview site={mainSite} kind={result.kinds[mainSite.templateId] ?? mainSite.templateId} mode="web" />
+          {canOpenPage(mainSite) && (
+            <Button as="a" href={pagePath(mainSite.subdomain)} target="_blank" rel="noreferrer">
+              페이지 열기
+            </Button>
+          )}
+          <SitePreview site={mainSite} mode="mobile" />
           <Close type="button" onClick={() => setSiteOpen(false)}>
             닫기
           </Close>

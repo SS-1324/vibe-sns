@@ -1,22 +1,35 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import styled from 'styled-components'
-import { editSite, isTitleMissing, publishSite, syncSites, toSiteUrl } from '../api/sites.js'
+import {
+  canOpenPage,
+  deleteSite,
+  editSite,
+  isTitleMissing,
+  pagePath,
+  publishSite,
+  setSiteTheme,
+  syncSites,
+  toSiteUrl,
+  unpublishSite,
+} from '../api/sites.js'
 import { messageOf } from '../api/http.js'
 import { getTemplate } from '../api/templates.js'
 import BackBar from '../components/BackBar.jsx'
+import BlockEditor from '../components/BlockEditor.jsx'
 import BottomSheet from '../components/BottomSheet.jsx'
 import Button from '../components/Button.jsx'
 import Icon from '../components/Icon.jsx'
+import PhotoPicker from '../components/PhotoPicker.jsx'
 import SitePreview from '../components/SitePreview.jsx'
 import { LoadFailed } from '../components/TimelineExtras.jsx'
 import { useAuthStore } from '../store/useAuthStore.js'
 import { useSiteStore } from '../store/useSiteStore.js'
+import { useThemeStore } from '../store/useThemeStore.js'
 
-// S12 사이트 편집·미리보기: 제목·소개·대표 이미지 → 미리보기에 바로 반영, 모바일/웹 전환, "공개하기"(가짜)
-// 입력할 때마다 store에 바로 저장한다(자동 저장).
+// S12 사이트 편집·미리보기: 제목 · 소개 · 대표 이미지 · 페이지 색 · 블록 → 미리보기에 바로 반영.
+// 작성 중인 내용은 자동 저장되고, 방문자에게는 "공개하기 · 변경 내용 공개"를 눌러야 보인다.
 const LIMITS = { title: 40, description: 100 }
-const COVERS = ['p1', 'p3', 'p4', 'p7', 'p10', 'p12'].map((p) => `/mock/photos/${p}.svg`)
 
 const Page = styled.div`
   display: flex;
@@ -42,6 +55,11 @@ const Address = styled.div`
   border-radius: ${({ theme }) => theme.layout.radius.full};
   background: ${({ theme }) => theme.colors.surface};
   font-size: ${({ theme }) => theme.layout.fontSize.sm};
+
+  a {
+    font-weight: 700;
+    white-space: nowrap;
+  }
 
   strong {
     flex: 1;
@@ -133,25 +151,61 @@ const CoverLabel = styled.p`
   font-weight: 700;
 `
 
-const Covers = styled.div`
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-`
-
-const CoverOption = styled.button`
-  position: relative;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 2px solid ${({ $selected, theme }) => ($selected ? theme.colors.point : 'transparent')};
-  border-radius: ${({ theme }) => theme.layout.radius.sm};
-  overflow: hidden;
-  background: ${({ theme }) => theme.colors.surface};
+const Cover = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.layout.space.md};
 
   img {
-    width: 100%;
-    height: 100%;
+    width: 96px;
+    aspect-ratio: 16 / 9;
+    border-radius: ${({ theme }) => theme.layout.radius.sm};
     object-fit: cover;
+  }
+`
+
+const Management = styled.div`
+  display: flex;
+  justify-content: center;
+  gap: ${({ theme }) => theme.layout.space.lg};
+
+  button {
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.subText};
+    font-size: ${({ theme }) => theme.layout.fontSize.sm};
+    text-decoration: underline;
+  }
+`
+
+const Hint = styled.p`
+  margin: 0;
+  color: ${({ theme }) => theme.colors.subText};
+  font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  text-align: center;
+`
+
+const Looks = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+
+  button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: ${({ theme }) => theme.layout.radius.full};
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text};
+    font-size: ${({ theme }) => theme.layout.fontSize.sm};
+  }
+
+  button[aria-checked='true'] {
+    border-color: ${({ theme }) => theme.colors.point};
+    color: ${({ theme }) => theme.colors.point};
+    font-weight: 700;
   }
 `
 
@@ -228,6 +282,12 @@ function SiteEdit() {
   const [template, setTemplate] = useState(null)
   const [mode, setMode] = useState('mobile')
   const [publishedOpen, setPublishedOpen] = useState(false)
+  const [pickingCover, setPickingCover] = useState(false)
+  const [asking, setAsking] = useState(null) // null | 'unpublish' | 'delete'
+  const [busy, setBusy] = useState(false)
+  const appliedId = useThemeStore((s) => s.appliedId)
+  const appliedName = useThemeStore((s) => s.appliedName)
+  const appliedDesign = useThemeStore((s) => s.appliedDesign)
 
   const templateId = site?.templateId
   useEffect(() => {
@@ -265,15 +325,32 @@ function SiteEdit() {
   const change = (key, limit) => (e) => editSite(site.id, { [key]: e.target.value.slice(0, limit) })
   const url = toSiteUrl(site.subdomain)
 
-  const publish = async () => {
+  const open = canOpenPage(site)
+
+  // 공개 · 공개 취소 · 삭제: 하나씩, 실패하면 안내
+  const run = async (task, done) => {
+    setBusy(true)
     setPublishError('')
     try {
-      await publishSite(site.id)
-      setPublishedOpen(true)
+      await task(site.id)
+      done()
     } catch (err) {
       setPublishError(messageOf(err))
+    } finally {
+      setBusy(false)
+      setAsking(null)
     }
   }
+  const publish = () => run(publishSite, () => setPublishedOpen(true))
+
+  // 페이지 색: 템플릿 기본색 · 지금 앱에 적용한 테마 · (다른 테마를 입혀 뒀다면) 그 테마
+  const looks = [
+    { id: null, name: '템플릿 기본색', theme: null },
+    ...(appliedDesign ? [{ id: appliedId, name: `내 테마 (${appliedName})`, theme: { id: appliedId, name: appliedName, design: appliedDesign } }] : []),
+    ...(site.themeId && site.themeId !== appliedId
+      ? [{ id: site.themeId, name: site.themeName, theme: { id: site.themeId, name: site.themeName, design: site.design } }]
+      : []),
+  ]
 
   return (
     <>
@@ -284,6 +361,11 @@ function SiteEdit() {
         <Address aria-label="사이트 주소">
           <Icon name="site" size={18} />
           <strong>{url}</strong>
+          {open && (
+            <a href={pagePath(site.subdomain)} target="_blank" rel="noreferrer">
+              열기
+            </a>
+          )}
           <Status $on={site.published}>{site.published ? '공개됨' : '작성 중'}</Status>
         </Address>
 
@@ -325,22 +407,38 @@ function SiteEdit() {
           </Field>
           <div>
             <CoverLabel>대표 이미지</CoverLabel>
-            <Covers role="radiogroup" aria-label="대표 이미지">
-              {[template?.thumbnail, ...COVERS].filter(Boolean).map((src, i) => (
-                <CoverOption
-                  key={src}
+            <Cover>
+              {site.coverImage && <img src={site.coverImage} alt="" />}
+              <Button type="button" $variant="ghost" onClick={() => setPickingCover(true)}>
+                대표 이미지 바꾸기
+              </Button>
+            </Cover>
+          </div>
+          <div>
+            <CoverLabel>페이지 색</CoverLabel>
+            <Looks role="radiogroup" aria-label="페이지 색">
+              {looks.map((look) => (
+                <button
+                  key={look.id ?? 'default'}
                   type="button"
                   role="radio"
-                  aria-checked={site.coverImage === src}
-                  aria-label={i === 0 && template ? '템플릿 기본 이미지' : `예시 이미지 ${i}`}
-                  $selected={site.coverImage === src}
-                  onClick={() => editSite(site.id, { coverImage: src })}
+                  aria-checked={(site.themeId ?? null) === look.id}
+                  onClick={() => setSiteTheme(site.id, look.theme)}
                 >
-                  <img src={src} alt="" />
-                </CoverOption>
+                  {look.name}
+                </button>
               ))}
-            </Covers>
+            </Looks>
+            {!appliedDesign && <Hint as="small">테마를 적용하면 그 테마의 색과 글꼴을 페이지에도 쓸 수 있어요.</Hint>}
           </div>
+        </Section>
+
+        <Section aria-label="페이지 내용">
+          <SectionHead>
+            <h2>페이지 내용</h2>
+            <span>위에서부터 차례로 보여요</span>
+          </SectionHead>
+          <BlockEditor site={site} />
         </Section>
 
         <Section aria-label="미리보기">
@@ -355,29 +453,92 @@ function SiteEdit() {
               </ModeButton>
             </ModeSwitch>
           </SectionHead>
-          <SitePreview site={site} kind={template?.kind ?? site.templateId} mode={mode} />
+          <SitePreview site={site} mode={mode} editing />
         </Section>
 
         {(saveError || publishError) && <ErrorText role="alert">{saveError ? `저장하지 못했어요: ${saveError}` : publishError}</ErrorText>}
-        <Button type="button" onClick={publish} disabled={!site.title.trim()}>
-          {site.published ? '변경 내용 공개하기' : '공개하기'}
+        {site.published && (
+          <Hint role="status">
+            {site.changed ? '고친 내용은 아직 방문자에게 보이지 않아요.' : '지금 내용이 모두 공개되어 있어요.'}
+          </Hint>
+        )}
+        <Button type="button" onClick={publish} disabled={busy || !site.title.trim() || (site.published && !site.changed)}>
+          {site.published ? '변경 내용 공개' : '공개하기'}
         </Button>
+        <Management>
+          {site.published && (
+            <button type="button" onClick={() => setAsking('unpublish')}>
+              공개 취소
+            </button>
+          )}
+          <button type="button" onClick={() => setAsking('delete')}>
+            사이트 삭제
+          </button>
+        </Management>
       </Page>
 
       {publishedOpen && (
         <BottomSheet label="공개 완료" onClose={() => setPublishedOpen(false)}>
           <h2>🎉 사이트를 공개했어요</h2>
-          <p>이제 아래 주소로 누구나 내 사이트를 볼 수 있어요. (발표용 프로토타입이라 실제로 열리지는 않아요)</p>
+          <p>
+            {open
+              ? '이제 아래 주소로 누구나 내 사이트를 볼 수 있어요.'
+              : '데모에서는 이 브라우저에만 저장돼서 주소가 열리지 않아요. 로그인하면 실제로 열려요.'}
+          </p>
           <PublishedUrl>
             <Icon name="site" size={20} />
             {url}
           </PublishedUrl>
           <SheetActions>
-            <Button type="button" onClick={() => navigate('/sites')}>
+            {open && (
+              <Button as="a" href={pagePath(site.subdomain)} target="_blank" rel="noreferrer">
+                페이지 열기
+              </Button>
+            )}
+            <Button type="button" $variant={open ? 'secondary' : 'primary'} onClick={() => navigate('/sites')}>
               내 웹으로
             </Button>
             <Button type="button" $variant="secondary" onClick={() => setPublishedOpen(false)}>
               계속 편집하기
+            </Button>
+          </SheetActions>
+        </BottomSheet>
+      )}
+
+      {pickingCover && (
+        <PhotoPicker
+          siteId={site.id}
+          extra={template ? [template.thumbnail] : []}
+          onPick={(src) => editSite(site.id, { coverImage: src })}
+          onClose={() => setPickingCover(false)}
+        />
+      )}
+
+      {asking === 'unpublish' && (
+        <BottomSheet label="공개 취소 확인" onClose={() => setAsking(null)}>
+          <h2>공개를 취소할까요?</h2>
+          <p>주소로 들어온 사람에게 페이지가 보이지 않아요. 만든 내용은 그대로 남아 있어서 다시 공개할 수 있어요.</p>
+          <SheetActions>
+            <Button type="button" disabled={busy} onClick={() => run(unpublishSite, () => {})}>
+              공개 취소하기
+            </Button>
+            <Button type="button" $variant="secondary" disabled={busy} onClick={() => setAsking(null)}>
+              닫기
+            </Button>
+          </SheetActions>
+        </BottomSheet>
+      )}
+
+      {asking === 'delete' && (
+        <BottomSheet label="사이트 삭제 확인" onClose={() => setAsking(null)}>
+          <h2>이 사이트를 삭제할까요?</h2>
+          <p>페이지 내용과 올린 사진이 모두 지워지고 되돌릴 수 없어요.</p>
+          <SheetActions>
+            <Button type="button" disabled={busy} onClick={() => run(deleteSite, () => navigate('/sites', { replace: true }))}>
+              완전히 삭제
+            </Button>
+            <Button type="button" $variant="secondary" disabled={busy} onClick={() => setAsking(null)}>
+              취소
             </Button>
           </SheetActions>
         </BottomSheet>

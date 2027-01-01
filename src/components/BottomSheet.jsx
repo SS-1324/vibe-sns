@@ -27,6 +27,8 @@ const Panel = styled.div`
   gap: ${({ theme }) => theme.layout.space.md};
   width: 100%;
   max-width: 480px;
+  max-height: 90dvh;
+  overflow-y: auto;
   padding: ${({ theme }) => theme.layout.space.lg};
   padding-bottom: calc(${({ theme }) => theme.layout.space.lg} + env(safe-area-inset-bottom));
   border-radius: ${({ theme }) => `${theme.layout.radius.lg} ${theme.layout.radius.lg} 0 0`};
