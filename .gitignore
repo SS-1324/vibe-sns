@@ -10,6 +10,10 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+
+# 화면 자동 테스트 결과
+playwright-report
+test-results
 *.local
 
 # Editor directories and files
