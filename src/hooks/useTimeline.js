@@ -28,18 +28,22 @@ export function useTimeline({ author, following = false } = {}) {
     setLoadingMore(true)
     const next = await loadTimeline({ author, following, cursor: state.nextCursor })
     const list = await getUsers()
-    setState((prev) => ({
-      ...prev,
-      posts: [...prev.posts, ...next.posts],
-      reposts: [...prev.reposts, ...next.reposts],
-      pool: [...prev.pool, ...next.pool],
-      // 실패하면 커서를 그대로 둬서 다시 누를 수 있게 한다
-      nextCursor: next.serverError ? prev.nextCursor : next.nextCursor,
-      serverError: next.serverError,
-      users: Object.fromEntries(list.map((u) => [u.id, u])),
-    }))
+    // 기다리는 사이 탭 · 사람이 바뀌었으면 늦게 온 결과는 버린다 (목록이 섞이지 않게)
+    setState((prev) => {
+      if (prev.key !== key || prev.nextCursor !== state.nextCursor) return prev
+      return {
+        ...prev,
+        posts: [...prev.posts, ...next.posts],
+        reposts: [...prev.reposts, ...next.reposts],
+        pool: [...prev.pool, ...next.pool],
+        // 실패하면 커서를 그대로 둬서 다시 누를 수 있게 한다
+        nextCursor: next.serverError ? prev.nextCursor : next.nextCursor,
+        serverError: next.serverError,
+        users: Object.fromEntries(list.map((u) => [u.id, u])),
+      }
+    })
     setLoadingMore(false)
-  }, [author, following, state.nextCursor])
+  }, [author, following, key, state.nextCursor])
 
   const loaded = state.key === key
   return {

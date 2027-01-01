@@ -15,7 +15,7 @@ public interface DmMapper {
     /** 내 대화 목록 (메시지가 있는 것만, 상대가 보이는 회원인 것만, 최근 순) */
     List<ConversationRow> findConversations(@Param("memberId") Long memberId, @Param("limit") int limit);
 
-    /** 그 대화의 메시지. afterId가 있으면 그보다 새 것, beforeId가 있으면 그보다 오래된 것. 최신 limit개를 오래된 순으로 */
+    /** 그 대화의 메시지. afterId가 있으면 그보다 새 것, beforeId가 있으면 그보다 오래된 것. afterId가 있으면 바로 다음 limit개, 없으면 최신 limit개. 언제나 오래된 순으로 */
     List<MessageRow> findMessages(@Param("conversationId") Long conversationId, @Param("afterId") Long afterId,
                                   @Param("beforeId") Long beforeId, @Param("limit") int limit);
 

@@ -102,8 +102,9 @@ function Messages() {
     let ignore = false
     const load = () => {
       if (document.hidden) return
-      Promise.all([getConversations(), getUsers()])
-        .then(([list, users]) => {
+      getConversations()
+        .then(async (list) => {
+          const users = await getUsers(list.map((c) => c.partner))
           if (ignore) return
           setData({ list, users: Object.fromEntries(users.map((u) => [u.id, u])) })
           setFailed(false)

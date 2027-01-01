@@ -113,4 +113,25 @@ class DmTest extends ApiTestSupport {
         // 예시 회원에게는 보낼 수 있다 (답장은 없다)
         send(alice, "minji", "text", "테마 잘 쓰고 있어요");
     }
+
+    @Test
+    void 확인하는_사이_50개_넘게_와도_이어서_모두_받는다() throws Exception {
+        String after = send(alice, bobId, "text", "0");
+        for (int i = 1; i <= 60; i++) send(alice, bobId, "text", "" + i);
+
+        String first = mockMvc.perform(as(bob, get("/api/v1/dm/" + aliceId + "/messages")).param("after", after))
+                .andExpect(jsonPath("$.data.messages.length()").value(50))
+                .andExpect(jsonPath("$.data.messages[0].content").value("1"))
+                .andExpect(jsonPath("$.data.hasMore").value(true))
+                .andReturn().getResponse().getContentAsString();
+        String next = JsonPath.read(first, "$.data.messages[49].id");
+        mockMvc.perform(as(bob, get("/api/v1/dm/" + aliceId + "/messages")).param("after", next))
+                .andExpect(jsonPath("$.data.messages.length()").value(10))
+                .andExpect(jsonPath("$.data.messages[9].content").value("60"))
+                .andExpect(jsonPath("$.data.hasMore").value(false));
+        // 처음 열 때는 지금처럼 최근 50개
+        mockMvc.perform(as(bob, get("/api/v1/dm/" + aliceId + "/messages")))
+                .andExpect(jsonPath("$.data.messages[49].content").value("60"))
+                .andExpect(jsonPath("$.data.hasMore").value(true));
+    }
 }

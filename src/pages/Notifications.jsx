@@ -189,8 +189,10 @@ function Notifications() {
   // 열면 모두 읽음으로 바꾼다. 이번에 새로 온 알림은 화면을 떠날 때까지 점으로 표시해 둔다.
   useEffect(() => {
     let ignore = false
-    Promise.all([getNotifications(), getUsers(), getMutedTypes()])
-      .then(([list, people, muted]) => {
+    // 알림을 먼저 받아야 그 알림을 만든 사람이 사용자 목록에 들어간다
+    Promise.all([getNotifications(), getMutedTypes()])
+      .then(async ([list, muted]) => {
+        const people = await getUsers()
         if (ignore) return
         setItems(list)
         setMutedTypes(muted)

@@ -63,7 +63,7 @@ public class DmService {
                 .toList();
     }
 
-    /** 대화방 메시지. after: 그보다 새 것(확인용), before: 그보다 오래된 것(이전 메시지 보기), 둘 다 없으면 최근 것 */
+    /** 대화방 메시지. after: 그보다 새 것을 오래된 쪽부터(확인용, hasMore면 이어서), before: 그보다 오래된 것(이전 메시지 보기), 둘 다 없으면 최근 것 */
     public MessagesResponse messages(Long memberId, String partner, String after, String before) {
         Long conversationId = dmMapper.findConversation(Math.min(memberId, partnerId(memberId, partner)),
                 Math.max(memberId, partnerId(memberId, partner)));
@@ -71,8 +71,9 @@ public class DmService {
         Long afterId = messageId(after);
         Long beforeId = messageId(before);
         List<MessageRow> rows = dmMapper.findMessages(conversationId, afterId, beforeId, PAGE + 1);
-        boolean hasMore = afterId == null && rows.size() > PAGE;
-        List<MessageRow> page = rows.size() > PAGE ? rows.subList(rows.size() - PAGE, rows.size()) : rows;
+        boolean hasMore = rows.size() > PAGE;
+        // 한 칸 더 읽은 것은 뺀다: after는 이어질 쪽(가장 새 것), 나머지는 가장 오래된 것
+        List<MessageRow> page = !hasMore ? rows : afterId != null ? rows.subList(0, PAGE) : rows.subList(1, rows.size());
         return new MessagesResponse(page.stream().map(DmService::toResponse).toList(), hasMore);
     }
 

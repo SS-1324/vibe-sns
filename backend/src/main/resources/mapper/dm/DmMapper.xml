@@ -41,7 +41,7 @@
             WHERE d.conversation_id = #{conversationId}
             <if test="afterId != null">AND d.message_id &gt; #{afterId}</if>
             <if test="beforeId != null">AND d.message_id &lt; #{beforeId}</if>
-            ORDER BY d.message_id DESC
+            ORDER BY d.message_id <if test="afterId == null">DESC</if>
             LIMIT #{limit}
         ) recent
         ORDER BY message_id

@@ -30,7 +30,8 @@ function demoList() {
 
 export async function getNotifications() {
   if (!isServerMode()) return respond(demoList())
-  const [list, users] = await Promise.all([request('/notifications'), getUsers()])
+  const list = await request('/notifications')
+  const users = await getUsers(list.map((n) => n.actorId))
   const nameOf = (id) => users.find((u) => u.id === id)?.name ?? '누군가'
   return list.map((n) => ({ ...n, message: (MESSAGES[n.type] ?? MESSAGES.like)(nameOf(n.actorId)) }))
 }

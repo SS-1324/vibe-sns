@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 import { sendMessage } from '../api/messages.js'
-import { getUsers } from '../api/users.js'
+import { findUsers, getUsers } from '../api/users.js'
 import { useFollows } from '../hooks/useFollows.js'
 import { useAuthStore } from '../store/useAuthStore.js'
 import BottomSheet from './BottomSheet.jsx'
@@ -116,6 +116,7 @@ const Stop = styled.span`
   margin-left: auto;
 `
 const stop = (e) => e.stopPropagation()
+const SEARCH_DELAY_MS = 250
 
 function ShareButton({ post }) {
   const me = useAuthStore((s) => s.user)
@@ -131,12 +132,29 @@ function ShareButton({ post }) {
     setQuery('')
     setSentTo(null)
     setError('')
-    if (!users) getUsers().then(setUsers)
   }
   const close = () => setOpen(false)
 
-  const following = new Set(follows.followingOf(me.id))
+  const followingIds = follows.followingOf(me.id)
+  const following = new Set(followingIds)
   const q = query.trim().toLowerCase()
+
+  // 받을 사람: 검색어가 없으면 회원 목록(내가 팔로우한 사람은 꼭), 있으면 서버에서 찾는다 (입력이 잠깐 멈췄을 때)
+  const followingKey = followingIds.join(',')
+  useEffect(() => {
+    if (!open) return
+    let ignore = false
+    const load = async () => {
+      const list = q ? await findUsers(q) : await getUsers(followingKey ? followingKey.split(',') : [])
+      if (!ignore) setUsers(list)
+    }
+    const timer = setTimeout(load, q ? SEARCH_DELAY_MS : 0)
+    return () => {
+      ignore = true
+      clearTimeout(timer)
+    }
+  }, [open, q, followingKey])
+
   const people = (users ?? [])
     .filter((u) => u.id !== me.id)
     .filter((u) => !q || u.name.toLowerCase().includes(q) || (u.handle ?? u.id).toLowerCase().includes(q))

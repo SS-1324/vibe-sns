@@ -56,8 +56,16 @@ export const getOlderMessages = (partnerId, beforeId) =>
 // 새 메시지 확인 (서버만) → 그 뒤의 메시지들
 export async function getNewMessages(partnerId, afterId) {
   if (!isServerMode()) return []
-  const query = afterId ? `?${new URLSearchParams({ after: afterId })}` : ''
-  return (await request(`${path(partnerId)}/messages${query}`)).messages
+  if (!afterId) return (await request(`${path(partnerId)}/messages`)).messages
+  // 한 번에 50개씩 오므로, 더 있으면 이어서 받는다
+  const all = []
+  let page
+  do {
+    const after = all.at(-1)?.id ?? afterId
+    page = await request(`${path(partnerId)}/messages?${new URLSearchParams({ after })}`)
+    all.push(...page.messages)
+  } while (page.hasMore)
+  return all
 }
 
 // 보내기 → 보낸 메시지. 실패하면 ApiError

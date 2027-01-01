@@ -85,12 +85,20 @@ function FollowList() {
   const follows = useFollows()
   const [users, setUsers] = useState(null)
 
-  useEffect(() => {
-    getUsers().then((list) => setUsers(Object.fromEntries(list.map((u) => [u.id, u]))))
-  }, [])
-
   const owner = id === me.id ? me : users?.[id]
   const ids = tab === 'following' ? follows.followingOf(id) : follows.followersOf(id)
+  const needed = [id, ...ids].join(',')
+
+  useEffect(() => {
+    let ignore = false
+    getUsers(needed.split(',')).then((list) => {
+      if (!ignore) setUsers(Object.fromEntries(list.map((u) => [u.id, u])))
+    })
+    return () => {
+      ignore = true
+    }
+  }, [needed])
+
   const people = users ? ids.map((uid) => (uid === me.id ? me : users[uid])).filter(Boolean) : []
 
   return (

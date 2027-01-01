@@ -188,6 +188,10 @@ const appendNew = (list, incoming) => {
   return fresh.length ? [...list, ...fresh] : list
 }
 
+// 서버 메시지 번호(d-12) 순. 내가 보내는 사이에 온 상대 메시지가 내 메시지 뒤에 붙지 않게 한다
+const numberOf = (m) => Number(m.id.slice(2))
+const inOrder = (list) => [...list].sort((a, b) => numberOf(a) - numberOf(b))
+
 function Chat() {
   const { userId } = useParams()
   const me = useAuthStore((s) => s.user)
@@ -199,7 +203,8 @@ function Chat() {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const endRef = useRef(null)
-  const lastIdRef = useRef(null)
+  // 서버에서 확인을 마친 마지막 메시지. 내가 보낸 메시지로는 옮기지 않는다 (그 앞에 온 상대 메시지를 건너뛰지 않게)
+  const fetchedUpTo = useRef(null)
   const { polls } = dmOptions()
 
   // 대화방을 열면: 상대 · 사람 목록 · 최근 메시지를 불러오고 읽음 처리
@@ -210,6 +215,7 @@ function Chat() {
         if (ignore) return
         setResult({ key: userId, partner, users: Object.fromEntries(users.map((u) => [u.id, u])) })
         setMessages(chat.messages)
+        fetchedUpTo.current = chat.messages.at(-1)?.id ?? null
         setHasMore(chat.hasMore)
         markChatRead(userId).catch(() => {})
       })
@@ -223,10 +229,6 @@ function Chat() {
 
   const ready = result.key === userId
   const partner = ready ? result.partner : null
-  // 새 메시지 확인은 "지금 보이는 마지막 메시지" 뒤부터
-  useEffect(() => {
-    lastIdRef.current = messages.at(-1)?.id ?? null
-  }, [messages])
 
   // 서버 로그인: 대화방이 보이는 동안 몇 초마다 새 메시지를 확인한다 (다른 탭을 보면 멈춘다)
   useEffect(() => {
@@ -235,9 +237,10 @@ function Chat() {
     const check = async () => {
       if (document.hidden) return
       try {
-        const incoming = await getNewMessages(userId, lastIdRef.current)
+        const incoming = await getNewMessages(userId, fetchedUpTo.current)
         if (stopped || incoming.length === 0) return
-        setMessages((list) => appendNew(list, incoming))
+        fetchedUpTo.current = incoming.at(-1).id
+        setMessages((list) => inOrder(appendNew(list, incoming)))
         if (incoming.some((m) => m.sender !== me.id)) markChatRead(userId).catch(() => {})
       } catch {
         // 잠깐 서버에 닿지 않으면 다음 확인 때 다시

@@ -40,12 +40,31 @@ async function loadServerMembers() {
       // 서버에 닿지 못하면 지금까지 기억한 회원만 쓴다
     }
   }
-  return [...serverMembers.values()]
 }
 
-export async function getUsers() {
+// ids: 꼭 있어야 하는 사람 (대화 상대 · 알림을 만든 사람 등). 서버 목록은 200명까지라 빠졌으면 한 명씩 더 받는다
+export async function getUsers(ids = []) {
   if (!isServerMode()) return respond(withMe(users))
-  return withMe(await loadServerMembers())
+  await loadServerMembers()
+  await Promise.all([...new Set(ids)].filter((id) => !serverMembers.has(id)).map(getUser))
+  return withMe([...serverMembers.values()])
+}
+
+// 사람 찾기: 이름 · @아이디 · 소개 (서버는 최대 50명). 서버에 닿지 못하면 지금까지 받은 회원 중에서 찾는다
+export async function findUsers(query) {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  const has = (value) => (value ?? '').toLowerCase().includes(q)
+  const match = (u) => has(u.name) || has(u.handle ?? u.id) || has(u.bio)
+  if (!isServerMode()) return respond(withMe(users).filter(match))
+  try {
+    const found = await request(`/members?${new URLSearchParams({ q })}`)
+    rememberMembers(found)
+    const me = useAuthStore.getState().user
+    return found.map((u) => (u.id === me?.id ? { ...u, ...me } : u))
+  } catch {
+    return withMe([...serverMembers.values()]).filter(match)
+  }
 }
 
 // 없거나 서버가 꺼져 있으면 null ("없음" 처리)
