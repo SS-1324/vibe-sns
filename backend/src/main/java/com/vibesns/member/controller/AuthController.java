@@ -1,6 +1,5 @@
 package com.vibesns.member.controller;
 
-import com.vibesns.common.exception.ApiException;
 import com.vibesns.common.response.ApiResponse;
 import com.vibesns.common.security.RefreshTokenCookie;
 import com.vibesns.member.dto.AuthResponse;
@@ -54,18 +53,14 @@ public class AuthController {
         return withCookie(authService.login(request), response);
     }
 
-    /** 쿠키가 없으면 200 + data 없음(로그인 안 한 상태). 쿠키가 틀렸거나 이미 쓰였으면 401 + 쿠키 지우기 */
+    /** 쿠키가 없으면 200 + data 없음(로그인 안 한 상태). 쿠키가 틀렸거나 이미 쓰였으면 401.
+     * 이때 쿠키는 지우지 않는다: 그 사이 다른 탭이 새로 받은 쿠키까지 지워 모두 로그아웃되기 때문이다. */
     @PostMapping("/refresh")
     public ApiResponse<AuthResponse> refresh(
             @CookieValue(name = RefreshTokenCookie.NAME, required = false) String refreshToken,
             HttpServletResponse response) {
-        try {
-            IssuedTokens tokens = authService.refresh(refreshToken);
-            return tokens == null ? ApiResponse.ok(null) : withCookie(tokens, response);
-        } catch (ApiException e) {
-            response.addHeader(HttpHeaders.SET_COOKIE, cookie.clear());
-            throw e;
-        }
+        IssuedTokens tokens = authService.refresh(refreshToken);
+        return tokens == null ? ApiResponse.ok(null) : withCookie(tokens, response);
     }
 
     @PostMapping("/logout")

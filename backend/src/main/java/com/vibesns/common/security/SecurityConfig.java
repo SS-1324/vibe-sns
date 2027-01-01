@@ -63,7 +63,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authEntryPoint)
                         .accessDeniedHandler(authEntryPoint))
                 // 토큰 확인 필터를 보안 필터 줄에 끼워 넣는다
-                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, memberMapper),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, memberMapper, authEntryPoint),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

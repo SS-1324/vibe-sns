@@ -89,8 +89,8 @@ export async function request(path, options) {
   try {
     return await send(path, options)
   } catch (error) {
-    if (error?.code !== 'TOKEN_EXPIRED') throw error
-    // 만료: 재발급 → 원래 요청을 한 번만 다시 보낸다 (다시 실패하면 그대로 오류)
+    // 만료(TOKEN_EXPIRED), 또는 서버가 다시 켜지며 서명 키가 바뀐 경우(TOKEN_INVALID): 재발급 → 원래 요청을 한 번만 다시 보낸다 (다시 실패하면 그대로 오류)
+    if (!['TOKEN_EXPIRED', 'TOKEN_INVALID'].includes(error?.code)) throw error
     const token = await refreshAccessToken()
     if (!token) throw new ApiError('AUTH_REQUIRED', '로그인이 필요해요.', { status: 401 })
     return send(path, options)
@@ -100,17 +100,21 @@ export async function request(path, options) {
 // ── access token 재발급 ──
 // refresh token은 쓸 때마다 바뀐다. 같은 쿠키로 두 번 보내면 두 번째가 실패해 로그아웃되므로,
 // 여러 곳에서 동시에 불러도 요청은 한 번만 보내고 모두 같은 결과를 기다린다.
+// 탭이 여러 개면 쿠키를 함께 쓰므로, 브라우저 잠금(Web Locks)으로 한 탭씩 차례로 보낸다.
 let refreshing = null
 
 // 결과: 새 access token, 로그인 안 한 상태면 null. 쿠키가 틀렸으면 로그인 정보를 지우고 오류를 던진다.
 export function refreshAccessToken() {
   if (!refreshing) {
-    refreshing = requestRefresh().finally(() => {
+    refreshing = oneTabAtATime(requestRefresh).finally(() => {
       refreshing = null
     })
   }
   return refreshing
 }
+
+// 잠금은 https · localhost에서만 쓸 수 있다. 없으면 그냥 보낸다.
+const oneTabAtATime = (task) => (navigator.locks ? navigator.locks.request('vibe-sns:refresh', task) : task())
 
 async function requestRefresh() {
   const store = useAuthStore.getState

@@ -17,18 +17,23 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * 요청마다 "Authorization: Bearer 토큰"을 확인해 누구의 요청인지(회원 번호) 기록한다.
- * 이 필터는 요청을 막지 않는다. 막을지는 SecurityConfig의 주소 규칙이 정한다 (공개 주소에 만료 토큰이 와도 통과해야 해서).
+ * 토큰이 없으면 그대로 통과시키고, 막을지는 SecurityConfig의 주소 규칙이 정한다.
+ * 토큰이 있는데 만료됐거나 틀리면 공개 주소여도 401로 답한다. "로그인 안 한 사람"으로 처리하면 내 좋아요 표시가 꺼져 보이므로,
+ * 화면이 재발급한 뒤 다시 요청하게 한다. 재발급 · 로그인 · 로그아웃(/auth/)은 만료된 토큰이 붙어 와도 통과한다.
  * 컨트롤러에서는 @AuthenticationPrincipal Long memberId로 꺼낸다.
  * @Component를 붙이지 않는다 (붙이면 일반 필터로도 한 번 더 등록된다). SecurityConfig에서 만든다.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER = "Bearer ";
+    private static final String AUTH_PATH = "/api/v1/auth/";
 
     private final JwtProvider jwtProvider;
     private final MemberMapper memberMapper;
+    private final AuthEntryPoint authEntryPoint;
 
-    public JwtAuthenticationFilter(JwtProvider jwtProvider, MemberMapper memberMapper) {
+    public JwtAuthenticationFilter(JwtProvider jwtProvider, MemberMapper memberMapper, AuthEntryPoint authEntryPoint) {
+        this.authEntryPoint = authEntryPoint;
         this.jwtProvider = jwtProvider;
         this.memberMapper = memberMapper;
     }
@@ -48,6 +53,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             } catch (ApiException e) {
                 // 필터의 예외는 전역 예외 처리기로 가지 않는다. 이유만 남기고 응답은 AuthEntryPoint가 만든다
                 request.setAttribute(AuthEntryPoint.AUTH_ERROR, e);
+                boolean badToken = e.getErrorCode() == ErrorCode.TOKEN_EXPIRED || e.getErrorCode() == ErrorCode.TOKEN_INVALID;
+                if (badToken && !request.getRequestURI().startsWith(AUTH_PATH)) {
+                    authEntryPoint.commence(request, response, null);
+                    return;
+                }
             }
         }
         chain.doFilter(request, response);

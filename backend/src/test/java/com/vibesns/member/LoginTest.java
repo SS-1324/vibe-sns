@@ -8,6 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import java.util.Date;
+import org.springframework.beans.factory.annotation.Value;
 import com.jayway.jsonpath.JsonPath;
 import com.vibesns.support.ApiTestSupport;
 import jakarta.servlet.http.Cookie;
@@ -23,6 +28,9 @@ class LoginTest extends ApiTestSupport {
 
     private static final String HANDLE = "login-user";
     private static final String PASSWORD = "secret123";
+
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
     @BeforeEach
     void join() throws Exception {
@@ -103,7 +111,8 @@ class LoginTest extends ApiTestSupport {
         mockMvc.perform(post("/api/v1/auth/refresh").cookie(first))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("REFRESH_INVALID"))
-                .andExpect(cookie().maxAge("vibe_rt", 0));
+                // 다른 탭이 방금 받은 새 쿠키를 지우지 않도록, 실패 응답은 쿠키를 건드리지 않는다 (T52)
+                .andExpect(cookie().doesNotExist("vibe_rt"));
     }
 
     @Test
@@ -131,5 +140,24 @@ class LoginTest extends ApiTestSupport {
         mockMvc.perform(get("/api/v1/members/me").header("Authorization", "Bearer not.a.jwt"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("TOKEN_INVALID"));
+    }
+
+    @Test
+    void 만료되거나_틀린_토큰이면_공개_조회도_401로_답해_화면이_재발급하게_한다() throws Exception {
+        String expired = Jwts.builder().subject("1").expiration(new Date(System.currentTimeMillis() - 1000))
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret))).compact();
+        mockMvc.perform(get("/api/v1/posts/feed").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("TOKEN_EXPIRED"));
+        mockMvc.perform(get("/api/v1/posts/feed").param("following", "true").header("Authorization", "Bearer " + expired))
+                .andExpect(jsonPath("$.error.code").value("TOKEN_EXPIRED"));
+        mockMvc.perform(get("/api/v1/posts/feed").header("Authorization", "Bearer not.a.jwt"))
+                .andExpect(jsonPath("$.error.code").value("TOKEN_INVALID"));
+        mockMvc.perform(get("/api/v1/posts/feed")).andExpect(status().isOk());
+
+        // 재발급 · 로그인은 만료된 토큰이 붙어 와도 된다
+        Cookie rt = refreshCookie(login(HANDLE, PASSWORD).andReturn());
+        mockMvc.perform(post("/api/v1/auth/refresh").cookie(rt).header("Authorization", "Bearer " + expired))
+                .andExpect(status().isOk());
     }
 }
