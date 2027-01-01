@@ -17,6 +17,7 @@
 | FORBIDDEN | 403 | 권한 없음 |
 | NOT_FOUND | 404 | 없는 주소 · 없는 항목 |
 | METHOD_NOT_ALLOWED | 405 | 지원하지 않는 요청 방식 |
+| UNSUPPORTED_TYPE | 415 | 지원하지 않는 형식(Content-Type)의 요청 |
 | INTERNAL_ERROR | 500 | 서버 오류 (내부 사정은 응답에 넣지 않음) |
 
 화면 쪽 오류 (`src/api/http.js`가 만듦): `NETWORK_ERROR`(서버 꺼짐 · 연결 실패), `TIMEOUT`(10초 안에 응답 없음)
@@ -35,7 +36,7 @@
 | GET | `/auth/handle-available?handle=` | 공개 | `{ available, message }` (형식이 틀려도 오류 대신 `available: false` + 이유) |
 
 - `id`는 바뀌지 않는 내부 번호에 `m-`를 붙인 문자열 (예: `m-3`). 화면의 예시 사용자 id와 겹치지 않는다.
-- 규칙 (화면 `src/api/account.js`와 같음): 아이디 `^[a-z][a-z0-9-]{2,19}$`, 하이픈으로 끝나거나 연속 불가 / 이름 1~30자 / 비밀번호 8~64자, 영문·숫자 포함
+- 규칙 (화면 `src/api/account.js`와 같음): 아이디 `^[a-z][a-z0-9-]{2,19}$`, 하이픈으로 끝나거나 연속 불가 / 이름 1~30자 / 비밀번호 8~64자, 영문·숫자 포함 `-숫자`로 끝나는 아이디는 쓸 수 없고(다른 회원의 두 번째 사이트 주소와 겹침), 비밀번호는 72바이트까지(한글은 한 글자 3바이트) (T53)
 - 예약 아이디(서비스 이름 · 화면의 예시 사용자 아이디)는 가입할 수 없다.
 - 오류: `INVALID_INPUT`(400, `fieldErrors.handle·name·password`), `HANDLE_TAKEN`(409, `fieldErrors.handle`). 동시에 같은 아이디로 가입해도 DB 고유 제약이 막는다.
 - 비밀번호는 BCrypt 해시로만 저장한다. 응답에 넣지 않는다.
@@ -45,7 +46,7 @@
 | 방식 | 주소 | 로그인 | 설명 |
 |---|---|---|---|
 | POST | `/auth/login` | 공개 | 본문 `{ handle, password }` → `{ accessToken, member }` + `Set-Cookie: vibe_rt` |
-| POST | `/auth/refresh` | 쿠키 | 쿠키가 있으면 새 `{ accessToken, member }` + 새 쿠키. 쿠키가 없으면 200 + `data` 없음 |
+| POST | `/auth/refresh` | 쿠키 | 쿠키가 있으면 새 `{ accessToken, member }` + 새 쿠키. 쿠키가 없으면 200 + `data` 없음. 틀렸거나 이미 쓴 쿠키면 `REFRESH_INVALID`(401) — 다른 탭이 새로 받은 쿠키를 지우지 않도록 쿠키는 그대로 둔다 (T52) |
 | POST | `/auth/logout` | 쿠키 | 그 refresh token을 지우고 쿠키를 지운다 |
 | GET | `/members/me` | 필요 | 내 정보 `{ id, handle, name, bio, avatar }` |
 
@@ -58,8 +59,9 @@
 
 | 오류 코드 | HTTP | 화면 처리 |
 |---|---|---|
-| TOKEN_EXPIRED | 401 | `http.js`가 한 번 재발급한 뒤 원래 요청을 다시 보낸다 (동시에 여러 요청이 만료돼도 재발급은 한 번) |
-| TOKEN_INVALID · AUTH_REQUIRED | 401 | 로그인 화면으로 |
+| TOKEN_EXPIRED | 401 | `http.js`가 한 번 재발급한 뒤 원래 요청을 다시 보낸다 (동시에 여러 요청이 만료돼도 재발급은 한 번). 탭이 여러 개면 한 탭씩 차례로. 공개 조회도 만료된 토큰이 붙어 오면 이 오류로 답한다 (T52) |
+| TOKEN_INVALID | 401 | 만료와 같이 재발급 후 다시 보낸다 (서버가 다시 켜지며 서명 키가 바뀐 경우). 재발급도 실패하면 로그인 화면으로 |
+| AUTH_REQUIRED | 401 | 로그인 화면으로 |
 | REFRESH_INVALID | 401 | 로그인 정보를 지우고 로그인 화면으로 |
 | LOGIN_FAILED | 401 | 안내 문구 |
 | ACCOUNT_LOCKED | 423 | 안내 문구 |
@@ -72,12 +74,13 @@
 | PATCH | `/members/me/handle` | 필요 | 본문 `{ handle }` → 바뀐 내 정보. `id`는 그대로 |
 | PATCH | `/members/me/password` | 필요 | 본문 `{ currentPassword, newPassword }` → 새 `{ accessToken, member }` + 새 쿠키 |
 | POST | `/members/me/withdraw` | 필요 | 본문 `{ password }`. 탈퇴 후 쿠키를 지운다 |
-| GET | `/members` | 공개 | 회원 목록 (예시 회원 포함, 최대 200명). 검색 · DM 받는 사람 고르기에 쓴다 (T43) |
+| GET | `/members` | 공개 | 회원 목록 (예시 회원 포함, 먼저 가입한 200명) (T43) |
+| GET | `/members?q=검색어` | 공개 | 이름 · 아이디 · 소개로 찾기 (최대 50명, 검색어 50자까지). 사람 검색 · DM 받을 사람 찾기에 쓴다 (T55) |
 | GET | `/members/{id}` | 공개 | 다른 사람 프로필 (`id`는 `m-12` 또는 예시 회원 이름표 `haneul`). 탈퇴한 회원 · 없는 회원은 404 |
 
 - 아이디 변경 오류: `INVALID_INPUT` · `HANDLE_TAKEN`(409) · `SAME_HANDLE`(400), 모두 `fieldErrors.handle`
 - 비밀번호 변경: 지금 비밀번호가 틀리면 `WRONG_PASSWORD`(400, `fieldErrors.currentPassword`). 틀린 횟수는 로그인 실패와 함께 세어 5번이면 `ACCOUNT_LOCKED`. 새 비밀번호가 같으면 `SAME_PASSWORD`. 성공하면 **이 회원의 모든 refresh token을 지우고** 지금 기기에만 새 토큰을 준다 (다른 기기는 다음 재발급 때 로그아웃).
-- 탈퇴: 비밀번호를 한 번 더 확인한다 (`WRONG_PASSWORD`, `fieldErrors.password`). 상태를 `WITHDRAWN`으로 바꾸고, 아이디는 비워 다른 사람이 쓸 수 있게 하고, 이름 · 소개 · 사진을 지우고, 모든 refresh token을 지운다. 남은 access token도 토큰 필터가 막는다.
+- 탈퇴: 비밀번호를 한 번 더 확인한다 (`WRONG_PASSWORD`, `fieldErrors.password`). 상태를 `WITHDRAWN`으로 바꾸고, 아이디는 비워 다른 사람이 쓸 수 있게 하고, 이름 · 소개 · 사진을 지우고, 모든 refresh token을 지운다. 남은 access token도 토큰 필터가 막는다. 틀린 횟수는 로그인 실패와 함께 세어 5번이면 `ACCOUNT_LOCKED`. 글은 숨긴 채 남기고 올린 글 사진은 기록과 파일을 지운다 (T54)
 
 ## 이미지 · 프로필 이미지 (T39)
 
@@ -92,7 +95,7 @@
 2. 형식: 파일 이름 · 확장자 · Content-Type이 아니라 **파일 앞부분(시그니처)**으로 JPG · PNG 판별
 3. 크기: 그림을 펼치기 전에 가로 · 세로만 먼저 읽어 4096px 이하인지 (압축 폭탄 방지)
 4. 열기: 실제로 열리는 그림인지
-5. 새로 저장: 픽셀만 새 파일로 인코딩 → EXIF(촬영 위치 · 기기 정보) 같은 부가 정보가 남지 않는다. 프로필은 긴 변을 1024px로 줄인다.
+5. 새로 저장: JPG는 회전 표시(EXIF Orientation)대로 바로 세운 뒤(T51), 픽셀만 새 파일로 인코딩 → EXIF(촬영 위치 · 기기 정보) 같은 부가 정보가 남지 않는다. 프로필은 긴 변을 1024px로 줄인다.
 
 - 실패: `INVALID_IMAGE`(400, `fieldErrors.image`에 이유) — "JPG · PNG 사진만…", "사진은 5MB까지…", "가로 · 세로 4096px 이하…", "사진을 열 수 없어요…"
 - 저장: `UPLOAD_DIR`(기본 `backend/uploads`, git 제외) 아래 종류별 폴더, 무작위(UUID) 파일 이름. 주소를 파일로 바꿀 때 우리 폴더 안인지 확인한다.
@@ -235,7 +238,7 @@
 |---|---|---|
 | GET | `/dm` | 내 대화 목록 (최근 순, 최대 100) `[{ partner, unread, last }]`. 메시지가 있는 대화만 |
 | GET | `/dm/{상대 id}/messages` | 최근 50개 (오래된 순) `{ messages, hasMore }` |
-| GET | `/dm/{상대 id}/messages?after=d-12` | 그 뒤의 새 메시지 (확인용) |
+| GET | `/dm/{상대 id}/messages?after=d-12` | 그 뒤의 새 메시지를 오래된 쪽부터 50개 (확인용). `hasMore`면 마지막 id로 이어서 받는다 (T55) |
 | GET | `/dm/{상대 id}/messages?before=d-12` | 그보다 오래된 50개 (이전 메시지 보기) |
 | POST | `/dm/{상대 id}/messages` | 보내기. 본문 `{ kind, content }` → 보낸 메시지 |
 | POST | `/dm/{상대 id}/read` | 그 대화를 모두 읽음으로 |
