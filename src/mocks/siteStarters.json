@@ -1,0 +1,29 @@
+{
+  "gallery": [
+    { "id": "s1", "type": "heading", "text": "내 작품" },
+    { "id": "s2", "type": "gallery", "images": [] },
+    { "id": "s3", "type": "divider" },
+    { "id": "s4", "type": "heading", "text": "최근 소식" },
+    { "id": "s5", "type": "posts" }
+  ],
+  "blog": [
+    { "id": "s1", "type": "heading", "text": "소개" },
+    { "id": "s2", "type": "text", "text": "" },
+    { "id": "s3", "type": "divider" },
+    { "id": "s4", "type": "heading", "text": "최근 글" },
+    { "id": "s5", "type": "posts" }
+  ],
+  "portfolio": [
+    { "id": "s1", "type": "heading", "text": "소개" },
+    { "id": "s2", "type": "text", "text": "" },
+    { "id": "s3", "type": "heading", "text": "작업물" },
+    { "id": "s4", "type": "gallery", "images": [] },
+    { "id": "s5", "type": "link", "label": "연락하기", "url": "" }
+  ],
+  "game": [
+    { "id": "s1", "type": "heading", "text": "게임 소개" },
+    { "id": "s2", "type": "image", "src": "", "caption": "" },
+    { "id": "s3", "type": "text", "text": "" },
+    { "id": "s4", "type": "link", "label": "플레이하기", "url": "" }
+  ]
+}

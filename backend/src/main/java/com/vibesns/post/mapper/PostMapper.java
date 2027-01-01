@@ -28,6 +28,9 @@ public interface PostMapper {
 
     void deletePost(@Param("postId") Long postId);
 
+    /** 그 회원이 쓴 최근 글 번호 (리포스트 제외) */
+    List<Long> findRecentIds(@Param("memberId") Long memberId, @Param("limit") int limit);
+
     int countByMember(@Param("memberId") Long memberId);
 
     List<String> findImageUrlsOf(@Param("memberId") Long memberId);

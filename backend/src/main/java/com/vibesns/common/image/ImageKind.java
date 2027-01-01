@@ -8,7 +8,8 @@ package com.vibesns.common.image;
 public enum ImageKind {
 
     PROFILE("profile", 5L * 1024 * 1024, 1024),
-    POST("post", 10L * 1024 * 1024, 0);
+    POST("post", 10L * 1024 * 1024, 0),
+    SITE("site", 5L * 1024 * 1024, 1600);
 
     public static final int MAX_DIMENSION = 4096;
 

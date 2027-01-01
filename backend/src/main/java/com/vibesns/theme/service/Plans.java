@@ -14,10 +14,10 @@ public final class Plans {
                     new PlansResponse.Plan(PREMIUM, "프리미엄", 4900, "월", 5)),
             List.of(new PlansResponse.Compare("내 웹사이트", "1개", "5개"),
                     new PlansResponse.Compare("템플릿", "기본 2종", "전체 4종"),
-                    new PlansResponse.Compare("주소", "아이디.vibe-sns.app", "내 도메인 연결"),
-                    new PlansResponse.Compare("저장 용량", "500MB", "10GB"),
-                    new PlansResponse.Compare("코드 편집", "—", "가능"),
-                    new PlansResponse.Compare("방문 통계", "—", "가능")));
+                    new PlansResponse.Compare("주소", "/w/아이디", "내 도메인 연결 (준비 중)"),
+                    new PlansResponse.Compare("사진", "사이트마다 20장", "사이트마다 20장"),
+                    new PlansResponse.Compare("코드 편집", "—", "준비 중"),
+                    new PlansResponse.Compare("방문 통계", "—", "준비 중")));
 
     private Plans() {
     }

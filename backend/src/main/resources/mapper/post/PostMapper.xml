@@ -55,6 +55,10 @@
         DELETE FROM posts WHERE post_id = #{postId}
     </delete>
 
+    <select id="findRecentIds" resultType="long">
+        SELECT post_id FROM posts WHERE member_id = #{memberId} ORDER BY created_at DESC, post_id DESC LIMIT #{limit}
+    </select>
+
     <select id="countByMember" resultType="int">
         SELECT COUNT(*) FROM posts WHERE member_id = #{memberId}
     </select>

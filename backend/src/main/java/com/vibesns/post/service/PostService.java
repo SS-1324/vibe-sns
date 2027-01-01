@@ -109,6 +109,11 @@ public class PostService {
         return found.get(0);
     }
 
+    /** 그 회원이 쓴 최근 글 (개인 웹페이지의 "내 SNS 글") */
+    public List<PostResponse> recentOf(Long memberId, int limit) {
+        return load(postMapper.findRecentIds(memberId, limit), null);
+    }
+
     /** 피드 한 쪽. actor가 있으면 그 사람의 글 · 리포스트만 (프로필용) */
     public FeedResponse feed(String cursor, Integer size, String actor, Long viewerId) {
         return feed(cursor, size, actor, false, viewerId);

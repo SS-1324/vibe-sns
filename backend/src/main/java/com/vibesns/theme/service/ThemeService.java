@@ -143,6 +143,16 @@ public class ThemeService {
         return themeMapper.findPlan(memberId);
     }
 
+    /** 개인 웹페이지에 입힐 테마: 받은 테마만 */
+    public boolean owns(Long memberId, String themeId) {
+        return themeMapper.owns(memberId, themeId);
+    }
+
+    /** 안전 검사를 마친 테마 (이름 · 디자인). 심사 상태와 상관없이 이미 입힌 페이지에 쓴다 */
+    public ThemeResponse themeOf(String themeId) {
+        return toResponse(themeMapper.findTheme(themeId));
+    }
+
     /** 탈퇴할 때 */
     public void forget(Long memberId) {
         themeMapper.updateAppliedTheme(memberId, null);

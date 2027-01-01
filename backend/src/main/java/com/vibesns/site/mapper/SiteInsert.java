@@ -9,13 +9,16 @@ public class SiteInsert {
     private final String templateId;
     private final String title;
     private final String coverImage;
+    private final String blocks;
 
-    public SiteInsert(Long ownerId, int slot, String templateId, String title, String coverImage) {
+    public SiteInsert(Long ownerId, int slot, String templateId, String title, String coverImage,
+                      String blocks) {
         this.ownerId = ownerId;
         this.slot = slot;
         this.templateId = templateId;
         this.title = title;
         this.coverImage = coverImage;
+        this.blocks = blocks;
     }
 
     public Long getSiteId() { return siteId; }
@@ -31,4 +34,6 @@ public class SiteInsert {
     public String getTitle() { return title; }
 
     public String getCoverImage() { return coverImage; }
+
+    public String getBlocks() { return blocks; }
 }

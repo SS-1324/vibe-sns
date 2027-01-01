@@ -3,8 +3,10 @@
 <mapper namespace="com.vibesns.site.mapper.SiteMapper">
 
     <sql id="columns">
-        SELECT s.site_id, s.owner_id, m.handle AS owner_handle, m.example_key AS owner_key, s.slot, s.template_id,
-               s.title, s.description, s.cover_image, s.published, s.example_key, s.updated_at
+        SELECT s.site_id, s.owner_id, m.handle AS owner_handle, m.example_key AS owner_key, m.name AS owner_name,
+               s.slot, s.template_id, s.title, s.description, s.cover_image, s.blocks, s.theme_id, s.published,
+               s.live_title, s.live_description, s.live_cover_image, s.live_blocks, s.live_theme_id,
+               s.example_key, s.updated_at
         FROM sites s
         JOIN members m ON m.member_id = s.owner_id
     </sql>
@@ -21,6 +23,11 @@
         WHERE s.site_id = #{siteId}
     </select>
 
+    <select id="findPublished" resultType="com.vibesns.site.mapper.SiteRow">
+        <include refid="columns"/>
+        WHERE m.handle = #{handle} AND m.status IN ('ACTIVE', 'EXAMPLE') AND s.slot = #{slot} AND s.published = TRUE
+    </select>
+
     <select id="findIdByExampleKey" resultType="long">
         SELECT site_id FROM sites WHERE example_key = #{exampleKey}
     </select>
@@ -34,20 +41,50 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="siteId" keyColumn="site_id">
-        INSERT INTO sites (owner_id, slot, template_id, title, cover_image)
-        VALUES (#{ownerId}, #{slot}, #{templateId}, #{title}, #{coverImage})
+        INSERT INTO sites (owner_id, slot, template_id, title, cover_image, blocks)
+        VALUES (#{ownerId}, #{slot}, #{templateId}, #{title}, #{coverImage}, #{blocks})
     </insert>
 
     <update id="update">
         UPDATE sites
         SET title = #{title}, description = #{description}, cover_image = #{coverImage},
-            updated_at = CURRENT_TIMESTAMP(6)
+            blocks = #{blocks}, theme_id = #{themeId}, updated_at = CURRENT_TIMESTAMP(6)
         WHERE site_id = #{siteId}
     </update>
 
     <update id="publish">
-        UPDATE sites SET published = TRUE, updated_at = CURRENT_TIMESTAMP(6) WHERE site_id = #{siteId}
+        UPDATE sites
+        SET published = TRUE, live_title = title, live_description = description, live_cover_image = cover_image,
+            live_blocks = blocks, live_theme_id = theme_id, updated_at = CURRENT_TIMESTAMP(6)
+        WHERE site_id = #{siteId}
     </update>
+
+    <update id="unpublish">
+        UPDATE sites
+        SET published = FALSE, live_title = NULL, live_description = NULL, live_cover_image = NULL,
+            live_blocks = NULL, live_theme_id = NULL, updated_at = CURRENT_TIMESTAMP(6)
+        WHERE site_id = #{siteId}
+    </update>
+
+    <insert id="insertImage">
+        INSERT INTO site_images (site_id, url) VALUES (#{siteId}, #{url})
+    </insert>
+
+    <select id="findImages" resultType="string">
+        SELECT url FROM site_images WHERE site_id = #{siteId} ORDER BY image_id
+    </select>
+
+    <select id="findSettledImages" resultType="string">
+        SELECT url FROM site_images WHERE site_id = #{siteId} AND created_at &lt; CURRENT_TIMESTAMP(6) - INTERVAL '1' MINUTE
+    </select>
+
+    <delete id="deleteImage">
+        DELETE FROM site_images WHERE url = #{url}
+    </delete>
+
+    <select id="findImagesOfOwner" resultType="string">
+        SELECT i.url FROM site_images i JOIN sites s ON s.site_id = i.site_id WHERE s.owner_id = #{ownerId}
+    </select>
 
     <delete id="delete">
         DELETE FROM sites WHERE site_id = #{siteId}
