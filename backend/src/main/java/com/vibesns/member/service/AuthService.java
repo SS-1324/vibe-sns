@@ -112,7 +112,8 @@ public class AuthService {
     /** 새 토큰 한 쌍을 만들고 refresh token 해시를 저장한다. 만료된 토큰도 이때 정리한다. */
     public IssuedTokens issue(MemberRow member) {
         LocalDateTime now = LocalDateTime.now();
-        refreshTokenMapper.deleteExpired(now);
+        // 조건으로 한꺼번에 지우면 다른 사람의 토큰 행까지 기다리다 교착이 난다 → 찾아서 하나씩 지운다 (T59)
+        refreshTokenMapper.findExpired(now).forEach(refreshTokenMapper::deleteByHash);
         String refreshToken = SecureTokens.newToken();
         refreshTokenMapper.insert(member.getMemberId(), SecureTokens.sha256(refreshToken),
                 now.plus(jwtProvider.getRefreshTokenValidity()));

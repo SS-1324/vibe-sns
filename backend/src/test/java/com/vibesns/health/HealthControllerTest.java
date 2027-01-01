@@ -62,7 +62,7 @@ class HealthControllerTest {
     @Test
     void Flyway가_회원과_토큰_테이블을_만든다() {
         Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM information_schema.tables WHERE table_name IN ('members', 'refresh_tokens')",
+                "SELECT COUNT(DISTINCT table_name) FROM information_schema.tables WHERE table_name IN ('members', 'refresh_tokens')",
                 Integer.class);
         assertThat(count).isEqualTo(2);
     }

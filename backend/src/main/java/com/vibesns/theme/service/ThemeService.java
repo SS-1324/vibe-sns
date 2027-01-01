@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -99,16 +98,12 @@ public class ThemeService {
     public MyThemesResponse acquire(Long memberId, String themeId, String method) {
         ThemeRow theme = themeMapper.findTheme(themeId);
         if (theme == null || !"approved".equals(theme.status())) throw new ApiException(ErrorCode.NOT_FOUND);
+        themeMapper.lockMember(memberId);
         if (themeMapper.owns(memberId, themeId)) return mine(memberId);
         if (theme.price() > 0) {
             themeMapper.insertPayment(memberId, "theme", themeId, theme.price(), checkMethod(method));
         }
-        try {
-            themeMapper.insertOwned(memberId, themeId);
-        } catch (DuplicateKeyException e) {
-            // 동시에 두 번 눌러도 한 번만 (이 경우 결제 기록도 함께 되돌린다)
-            throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("themeId", "이미 받은 테마예요."));
-        }
+        themeMapper.insertOwned(memberId, themeId);
         return mine(memberId);
     }
 
@@ -130,6 +125,7 @@ public class ThemeService {
     /** 프리미엄 시작 (가짜 결제) */
     @Transactional
     public MyThemesResponse upgrade(Long memberId, String method) {
+        themeMapper.lockMember(memberId);
         if (Plans.PREMIUM.equals(themeMapper.findPlan(memberId))) return mine(memberId);
         themeMapper.insertPayment(memberId, "plan", Plans.PREMIUM, Plans.of(Plans.PREMIUM).price(), checkMethod(method));
         themeMapper.updatePlan(memberId, Plans.PREMIUM);

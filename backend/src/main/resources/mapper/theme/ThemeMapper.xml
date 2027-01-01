@@ -40,6 +40,10 @@
         SELECT COUNT(*) > 0 FROM owned_themes WHERE member_id = #{memberId} AND theme_id = #{themeId}
     </select>
 
+    <select id="lockMember" resultType="long">
+        SELECT member_id FROM members WHERE member_id = #{memberId} FOR UPDATE
+    </select>
+
     <insert id="insertOwned">
         INSERT INTO owned_themes (member_id, theme_id) VALUES (#{memberId}, #{themeId})
     </insert>

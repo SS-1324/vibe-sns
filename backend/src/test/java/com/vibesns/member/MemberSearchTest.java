@@ -54,9 +54,8 @@ class MemberSearchTest extends ApiTestSupport {
 
     @Test
     void 회원_검색은_이름과_아이디로_찾고_가입_순서와_상관없다() throws Exception {
-        jdbcTemplate.update("""
-                INSERT INTO members (handle, password_hash, name)
-                SELECT CONCAT('bulk', X), 'x', '많은 회원' FROM SYSTEM_RANGE(1, 210)""");
+        jdbcTemplate.batchUpdate("INSERT INTO members (handle, password_hash, name) VALUES (?, 'x', '많은 회원')",
+                java.util.stream.IntStream.rangeClosed(1, 210).mapToObj(i -> new Object[] {"bulk" + i}).toList());
         signup("late-comer");
         mockMvc.perform(get("/api/v1/members").param("q", "LATE-c"))
                 .andExpect(status().isOk())

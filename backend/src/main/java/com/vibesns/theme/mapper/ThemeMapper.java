@@ -20,6 +20,9 @@ public interface ThemeMapper {
 
     boolean owns(@Param("memberId") Long memberId, @Param("themeId") String themeId);
 
+    /** 결제하기 전에 회원을 잠근다: 동시에 두 번 눌러도 결제는 한 번 */
+    Long lockMember(@Param("memberId") Long memberId);
+
     void insertOwned(@Param("memberId") Long memberId, @Param("themeId") String themeId);
 
     String findPlan(@Param("memberId") Long memberId);

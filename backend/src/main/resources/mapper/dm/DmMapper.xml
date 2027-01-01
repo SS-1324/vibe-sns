@@ -8,7 +8,12 @@
 
     <insert id="insertConversation">
         INSERT INTO dm_conversations (member_a, member_b) VALUES (#{a}, #{b})
+        ON DUPLICATE KEY UPDATE member_b = member_b
     </insert>
+
+    <select id="lockConversation" resultType="long">
+        SELECT conversation_id FROM dm_conversations WHERE conversation_id = #{conversationId} FOR UPDATE
+    </select>
 
     <select id="findConversations" resultType="com.vibesns.dm.mapper.ConversationRow">
         SELECT c.conversation_id,

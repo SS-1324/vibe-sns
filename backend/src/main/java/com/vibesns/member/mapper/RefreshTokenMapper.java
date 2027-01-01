@@ -1,6 +1,7 @@
 package com.vibesns.member.mapper;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,5 +20,6 @@ public interface RefreshTokenMapper {
 
     int deleteByMember(@Param("memberId") Long memberId);
 
-    int deleteExpired(@Param("now") LocalDateTime now);
+    /** 만료된 토큰 (한 번에 100개까지). 잠그지 않고 읽는다 */
+    List<String> findExpired(@Param("now") LocalDateTime now);
 }

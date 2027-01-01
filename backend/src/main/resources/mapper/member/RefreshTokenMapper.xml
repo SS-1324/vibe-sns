@@ -19,7 +19,7 @@
         DELETE FROM refresh_tokens WHERE member_id = #{memberId}
     </delete>
 
-    <delete id="deleteExpired">
-        DELETE FROM refresh_tokens WHERE expires_at &lt;= #{now}
-    </delete>
+    <select id="findExpired" resultType="string">
+        SELECT token_hash FROM refresh_tokens WHERE expires_at &lt;= #{now} ORDER BY refresh_token_id LIMIT 100
+    </select>
 </mapper>

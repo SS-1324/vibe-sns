@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,6 +100,7 @@ public class DmService {
             default -> throw invalid("kind", "보낼 수 없는 종류예요.");
         }
         Long conversationId = conversationOf(memberId, partnerId);
+        dmMapper.lockConversation(conversationId);
         MessageInsert insert = new MessageInsert(conversationId, memberId, kind, text, postId);
         dmMapper.insertMessage(insert);
         dmMapper.markRead(conversationId, memberId); // 내가 보낸 것까지는 읽은 것
@@ -128,11 +128,7 @@ public class DmService {
         Long b = Math.max(memberId, partnerId);
         Long found = dmMapper.findConversation(a, b);
         if (found != null) return found;
-        try {
-            dmMapper.insertConversation(a, b);
-        } catch (DuplicateKeyException e) {
-            // 둘이 동시에 첫 메시지를 보냈으면 먼저 만들어진 대화를 쓴다
-        }
+        dmMapper.insertConversation(a, b); // 둘이 동시에 첫 메시지를 보냈으면 먼저 만들어진 대화를 쓴다
         return dmMapper.findConversation(a, b);
     }
 

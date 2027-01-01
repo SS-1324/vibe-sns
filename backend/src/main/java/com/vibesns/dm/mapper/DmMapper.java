@@ -10,7 +10,11 @@ public interface DmMapper {
     /** a < b로 정렬한 짝의 대화 번호. 없으면 null */
     Long findConversation(@Param("a") Long a, @Param("b") Long b);
 
+    /** 대화를 만든다. 둘이 동시에 만들어 이미 있으면 그대로 둔다 */
     void insertConversation(@Param("a") Long a, @Param("b") Long b);
+
+    /** 메시지를 넣기 전에 대화를 잠근다: 둘이 동시에 보내면 한 명씩 차례로 (교착 방지) */
+    Long lockConversation(@Param("conversationId") Long conversationId);
 
     /** 내 대화 목록 (메시지가 있는 것만, 상대가 보이는 회원인 것만, 최근 순) */
     List<ConversationRow> findConversations(@Param("memberId") Long memberId, @Param("limit") int limit);
