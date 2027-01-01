@@ -25,6 +25,15 @@
         SELECT member_id FROM members WHERE example_key = #{exampleKey}
     </select>
 
+    <select id="findLockedExampleIds" resultType="long">
+        SELECT member_id FROM members WHERE status = 'EXAMPLE' ORDER BY member_id
+    </select>
+
+    <update id="activateExample">
+        UPDATE members SET password_hash = #{passwordHash}, status = 'ACTIVE', updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{memberId} AND status = 'EXAMPLE'
+    </update>
+
     <select id="findVisible" resultType="com.vibesns.member.mapper.MemberRow">
         SELECT <include refid="columns"/> FROM members
         WHERE status IN ('ACTIVE', 'EXAMPLE')

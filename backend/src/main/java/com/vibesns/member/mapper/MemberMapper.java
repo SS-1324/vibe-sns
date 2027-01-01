@@ -15,6 +15,12 @@ public interface MemberMapper {
     /** 예시 회원 이름표(haneul 등)로 찾기 */
     Long findIdByExampleKey(@Param("exampleKey") String exampleKey);
 
+    /** 아직 비밀번호가 없어 로그인할 수 없는 예시 회원 */
+    java.util.List<Long> findLockedExampleIds();
+
+    /** 예시 회원에게 비밀번호를 주고 로그인할 수 있게 한다. 바꾼 줄 수 (이미 켜졌거나 탈퇴했으면 0) */
+    int activateExample(@Param("memberId") Long memberId, @Param("passwordHash") String passwordHash);
+
     /** 보이는 회원(활동 + 예시) 목록, 가입 순 */
     java.util.List<MemberRow> findVisible(@Param("limit") int limit);
 

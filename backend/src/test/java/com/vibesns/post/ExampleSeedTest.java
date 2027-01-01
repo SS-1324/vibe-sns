@@ -15,7 +15,7 @@ import org.springframework.http.MediaType;
 class ExampleSeedTest extends ApiTestSupport {
 
     @Test
-    void 예시_회원은_로그인할_수_없다() throws Exception {
+    void 비밀번호를_정하지_않으면_예시_회원은_로그인할_수_없다() throws Exception {
         for (String password : new String[] {"!example-no-login", "secret123"}) {
             mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                             .content("{\"handle\":\"haneul\",\"password\":\"%s\"}".formatted(password)))
