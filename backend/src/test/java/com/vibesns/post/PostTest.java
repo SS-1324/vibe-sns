@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 import com.vibesns.support.ApiTestSupport;
 import com.vibesns.support.TestImages;
@@ -171,5 +173,31 @@ class PostTest extends ApiTestSupport {
                 .andReturn().getResponse().getContentAsString();
         List<String> texts = JsonPath.read(feed, "$.data.posts[*].text");
         assertThat(texts).doesNotContain("곧 탈퇴");
+    }
+
+    // 파일은 커밋 뒤에 지워지므로 이 테스트만 실제로 커밋한다 (탈퇴까지 하므로 다른 테스트에 보이지 않는다)
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void 탈퇴하면_글_사진_파일도_지우고_실패하면_그대로_둔다() throws Exception {
+        String token = tokenOf("leaver-p");
+        String photoUrl = JsonPath.read(write(token, "곧 떠나요", photo(1)).andReturn().getResponse().getContentAsString(),
+                "$.data.photos[0]");
+        withdraw(token, "wrong999").andExpect(status().isBadRequest());
+        mockMvc.perform(get(photoUrl)).andExpect(status().isOk());
+
+        withdraw(token, "secret123").andExpect(status().isOk());
+        mockMvc.perform(get(photoUrl)).andExpect(status().isNotFound());
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_images WHERE url = ?", Integer.class, photoUrl))
+                .isZero();
+        // 커밋한 것 정리: 다른 테스트의 글 · 회원 수에 섞이지 않게
+        withdraw(alice, "secret123");
+        withdraw(bob, "secret123");
+        jdbcTemplate.update("DELETE FROM posts WHERE text = '곧 떠나요'");
+        jdbcTemplate.update("DELETE FROM members WHERE status = 'WITHDRAWN'");
+    }
+
+    private ResultActions withdraw(String token, String password) throws Exception {
+        return mockMvc.perform(post("/api/v1/members/me/withdraw").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"" + password + "\"}"));
     }
 }

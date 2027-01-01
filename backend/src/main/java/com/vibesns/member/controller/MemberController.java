@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -86,10 +87,10 @@ public class MemberController {
         return ApiResponse.ok(memberService.removeAvatar(memberId));
     }
 
-    /** 회원 목록 (공개) */
+    /** 회원 목록 · 검색(q) (공개) */
     @GetMapping
-    public ApiResponse<java.util.List<MemberResponse>> list() {
-        return ApiResponse.ok(memberService.list());
+    public ApiResponse<java.util.List<MemberResponse>> list(@RequestParam(required = false) String q) {
+        return ApiResponse.ok(memberService.list(q));
     }
 
     @GetMapping("/{id}")

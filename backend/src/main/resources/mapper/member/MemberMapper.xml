@@ -32,6 +32,16 @@
         LIMIT #{limit}
     </select>
 
+    <select id="search" resultType="com.vibesns.member.mapper.MemberRow">
+        SELECT <include refid="columns"/> FROM members
+        WHERE status IN ('ACTIVE', 'EXAMPLE')
+          AND (LOWER(handle) LIKE CONCAT('%', #{pattern}, '%') ESCAPE '!'
+            OR LOWER(name) LIKE CONCAT('%', #{pattern}, '%') ESCAPE '!'
+            OR LOWER(bio) LIKE CONCAT('%', #{pattern}, '%') ESCAPE '!')
+        ORDER BY member_id
+        LIMIT #{limit}
+    </select>
+
     <select id="existsByHandle" resultType="boolean">
         SELECT COUNT(*) > 0 FROM members WHERE handle = #{handle}
     </select>

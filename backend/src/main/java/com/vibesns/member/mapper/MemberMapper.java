@@ -18,6 +18,9 @@ public interface MemberMapper {
     /** 보이는 회원(활동 + 예시) 목록, 가입 순 */
     java.util.List<MemberRow> findVisible(@Param("limit") int limit);
 
+    /** 보이는 회원 중 이름 · 아이디 · 소개에 pattern이 들어간 사람 (pattern은 소문자, %·_·!는 !로 감싼 것) */
+    java.util.List<MemberRow> search(@Param("pattern") String pattern, @Param("limit") int limit);
+
     boolean existsByHandle(@Param("handle") String handle);
 
     /** 로그인 실패 1회 더하기 (동시에 여러 번 틀려도 빠짐없이 세도록 SQL에서 더한다) */

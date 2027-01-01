@@ -9,6 +9,7 @@ import com.vibesns.common.image.ImageStorage;
 import com.vibesns.follow.mapper.FollowMapper;
 import com.vibesns.notification.service.NotificationService;
 import com.vibesns.dm.service.DmService;
+import com.vibesns.post.service.PostService;
 import com.vibesns.site.service.SiteService;
 import com.vibesns.theme.service.ThemeService;
 import com.vibesns.member.dto.MemberResponse;
@@ -19,6 +20,7 @@ import com.vibesns.member.mapper.MemberRow;
 import com.vibesns.member.policy.AccountRules;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +32,9 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class MemberService {
 
+    private static final int MAX_SEARCH = 50;
+    private static final int SEARCH_LIMIT = 50;
+
     private final MemberMapper memberMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuthService authService;
@@ -40,11 +45,13 @@ public class MemberService {
     private final ThemeService themeService;
     private final SiteService siteService;
     private final DmService dmService;
+    private final PostService postService;
 
     public MemberService(MemberMapper memberMapper, PasswordEncoder passwordEncoder, AuthService authService, PublicIds publicIds,
                          ImageStorage imageStorage, FollowMapper followMapper,
                          NotificationService notificationService, ThemeService themeService,
-                         SiteService siteService, DmService dmService) {
+                         SiteService siteService, DmService dmService, PostService postService) {
+        this.postService = postService;
         this.siteService = siteService;
         this.dmService = dmService;
         this.themeService = themeService;
@@ -79,7 +86,6 @@ public class MemberService {
         return MemberResponse.from(active(memberId));
     }
 
-    /** 다른 사람 프로필. 화면 id("m-12")로 찾는다. 탈퇴한 회원은 찾을 수 없음 */
     /** 다른 사람 프로필 (활동 회원 · 예시 회원). id는 "m-12" 또는 예시 이름표 */
     public MemberResponse profile(String id) {
         MemberRow member = memberMapper.findById(publicIds.memberId(id));
@@ -87,8 +93,16 @@ public class MemberService {
         return MemberResponse.from(member);
     }
 
-    /** 보이는 회원 목록 (검색 · 받을 사람 고르기용, 최대 200명) */
-    public List<MemberResponse> list() {
+    /** 검색어가 있으면 이름 · 아이디 · 소개로 찾은 회원(최대 50명), 없으면 먼저 가입한 200명 */
+    public List<MemberResponse> list(String query) {
+        String q = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        if (q.length() > MAX_SEARCH) {
+            throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("q", "검색어는 " + MAX_SEARCH + "자까지 쓸 수 있어요."));
+        }
+        if (!q.isEmpty()) {
+            String pattern = q.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+            return memberMapper.search(pattern, SEARCH_LIMIT).stream().map(MemberResponse::from).toList();
+        }
         return memberMapper.findVisible(200).stream().map(MemberResponse::from).toList();
     }
 
@@ -131,25 +145,13 @@ public class MemberService {
     @Transactional(noRollbackFor = ApiException.class)
     public IssuedTokens changePassword(Long memberId, PasswordChangeRequest request) {
         MemberRow member = active(memberId);
-        LocalDateTime now = LocalDateTime.now();
-        if (member.getLockedUntil() != null && member.getLockedUntil().isAfter(now)) {
-            throw new ApiException(ErrorCode.ACCOUNT_LOCKED);
-        }
+        requireUnlocked(member);
         String newPassword = request.newPassword();
         String ruleError = AccountRules.checkPassword(newPassword);
         if (ruleError != null) throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("newPassword", ruleError));
 
         String current = request.currentPassword() == null ? "" : request.currentPassword();
-        if (!passwordEncoder.matches(current, member.getPasswordHash())) {
-            try {
-                authService.recordFailure(memberId, now);
-            } catch (ApiException e) {
-                // 잠기면 잠금 안내, 아니면 "지금 비밀번호가 맞지 않아요"
-                if (e.getErrorCode() == ErrorCode.ACCOUNT_LOCKED) throw e;
-                throw new ApiException(ErrorCode.WRONG_PASSWORD,
-                        Map.of("currentPassword", ErrorCode.WRONG_PASSWORD.getDefaultMessage()));
-            }
-        }
+        confirmPassword(member, current, "currentPassword");
         if (current.equals(newPassword)) {
             throw new ApiException(ErrorCode.SAME_PASSWORD,
                     Map.of("newPassword", ErrorCode.SAME_PASSWORD.getDefaultMessage()));
@@ -161,22 +163,42 @@ public class MemberService {
         return authService.issue(memberMapper.findById(memberId));
     }
 
-    /** 탈퇴: 비밀번호를 한 번 더 확인하고, 상태를 바꾸고 모든 기기의 로그인을 끝낸다 */
+    /**
+     * 탈퇴: 비밀번호를 한 번 더 확인하고(틀린 횟수는 로그인과 함께 센다), 상태를 바꾸고 모든 기기의 로그인을 끝낸다.
+     * 글은 숨긴 채 남기고(다른 사람의 인용 · DM 기록이 깨지지 않게) 올린 사진은 지운다.
+     */
     @Transactional(noRollbackFor = ApiException.class)
     public void withdraw(Long memberId, String password) {
         MemberRow member = active(memberId);
-        if (!passwordEncoder.matches(password == null ? "" : password, member.getPasswordHash())) {
-            throw new ApiException(ErrorCode.WRONG_PASSWORD,
-                    Map.of("password", ErrorCode.WRONG_PASSWORD.getDefaultMessage()));
-        }
+        requireUnlocked(member);
+        confirmPassword(member, password == null ? "" : password, "password");
         memberMapper.withdraw(memberId);
         followMapper.deleteAllOf(memberId);
         notificationService.forget(memberId);
         dmService.forget(memberId);
         siteService.forget(memberId);
         themeService.forget(memberId);
+        postService.forgetPhotos(memberId);
         imageStorage.deleteLater(member.getAvatarUrl());
         authService.logoutEverywhere(memberId);
+    }
+
+    private static void requireUnlocked(MemberRow member) {
+        if (member.getLockedUntil() != null && member.getLockedUntil().isAfter(LocalDateTime.now())) {
+            throw new ApiException(ErrorCode.ACCOUNT_LOCKED);
+        }
+    }
+
+    /** 지금 비밀번호 확인. 틀리면 로그인 실패와 같은 횟수로 세고, 잠기면 잠금 안내 · 아니면 field에 "맞지 않아요" */
+    private void confirmPassword(MemberRow member, String password, String field) {
+        if (passwordEncoder.matches(password, member.getPasswordHash())) return;
+        try {
+            authService.recordFailure(member.getMemberId(), LocalDateTime.now());
+        } catch (ApiException e) {
+            if (e.getErrorCode() == ErrorCode.ACCOUNT_LOCKED) throw e;
+            throw new ApiException(ErrorCode.WRONG_PASSWORD,
+                    Map.of(field, ErrorCode.WRONG_PASSWORD.getDefaultMessage()));
+        }
     }
 
     MemberRow active(Long memberId) {

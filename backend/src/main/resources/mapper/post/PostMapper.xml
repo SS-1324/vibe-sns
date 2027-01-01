@@ -39,6 +39,14 @@
         ORDER BY post_id, sort_order
     </select>
 
+    <select id="findImageUrlsOf" resultType="string">
+        SELECT url FROM post_images WHERE post_id IN (SELECT post_id FROM posts WHERE member_id = #{memberId})
+    </select>
+
+    <delete id="deleteImagesOf">
+        DELETE FROM post_images WHERE post_id IN (SELECT post_id FROM posts WHERE member_id = #{memberId})
+    </delete>
+
     <select id="findActivities" resultType="com.vibesns.post.mapper.ActivityRow">
         SELECT kind, post_id, actor_id, act_at, post_key, actor_key FROM (
             SELECT 'POST' AS kind, p.post_id AS post_id, p.member_id AS actor_id, p.created_at AS act_at,

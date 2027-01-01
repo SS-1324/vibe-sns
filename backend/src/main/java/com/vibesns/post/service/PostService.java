@@ -172,6 +172,12 @@ public class PostService {
         return new ToggleResponse(post.reposts(), post.repostedByMe());
     }
 
+    /** 탈퇴할 때: 그 회원이 올린 글 사진의 기록을 지우고, 커밋된 뒤 파일도 지운다 */
+    public void forgetPhotos(Long memberId) {
+        postMapper.findImageUrlsOf(memberId).forEach(imageStorage::deleteLater);
+        postMapper.deleteImagesOf(memberId);
+    }
+
     // 이미 눌렀으면 아무것도 하지 않는다. 동시에 두 번 눌러도 기본 키(글, 회원)가 두 번째를 막는다.
     // 이번에 새로 저장했으면 true (알림은 이때만 만든다)
     private static boolean insertOnce(java.util.function.BooleanSupplier exists, Runnable insert) {
